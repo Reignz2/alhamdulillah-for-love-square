@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Happy New Year 2027 - إسماء و صابرة | حمزة و أسماء</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+    <header class="hero">
+        <div class="toolbar-top">
+            <div class="theme-switcher" role="group" aria-label="Color theme presets">
+                <button type="button" class="theme-btn active" data-theme="emerald">Emerald &amp; Gold</button>
+                <button type="button" class="theme-btn" data-theme="midnight">Midnight &amp; Pearl</button>
+                <button type="button" class="theme-btn" data-theme="sand">Warm Sand</button>
+            </div>
+            <div class="toolbar-right">
+                <button type="button" id="lang-toggle-btn" class="lang-toggle-btn">عربي / English</button>
+                <button type="button" id="reset-defaults-btn" class="lang-toggle-btn" title="Reset saved data to defaults">Reset Defaults</button>
+            </div>
+        </div>
+        <p class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+        <h1 id="hero-title">Alhamdulillah for 2026 &amp; Happy New Year 2027!</h1>
+        <p id="hero-subtitle" class="subtitle">
+            Thanking Allah (SWT) for enabling us to complete 2026 together with Love, Faith, and friendship.
+            Here's to another blessed year for <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.
+        </p>
+        <div id="countdown" class="countdown-grid">
+            <div class="countdown-box">
+                <span id="cd-months" class="countdown-num">0</span>
+                <span class="countdown-label" data-en="Months" data-ar="أشهر">Months</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-weeks" class="countdown-num">0</span>
+                <span class="countdown-label" data-en="Weeks" data-ar="أسابيع">Weeks</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-days" class="countdown-num">0</span>
+                <span class="countdown-label" data-en="Days" data-ar="أيام">Days</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-hours" class="countdown-num">00</span>
+                <span class="countdown-label" data-en="Hours" data-ar="ساعات">Hours</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-minutes" class="countdown-num">00</span>
+                <span class="countdown-label" data-en="Minutes" data-ar="دقائق">Minutes</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-seconds" class="countdown-num">00</span>
+                <span class="countdown-label" data-en="Seconds" data-ar="ثوانٍ">Seconds</span>
+            </div>
+        </div>
+        <div id="milestone-banner" class="milestone-banner" hidden>
+            Alhamdulillah—Welcome to 2027! May Allah bless إسماء، صابرة، حمزة، and أسماء with peace, joy, and barakah. Ameen.
+        </div>
+        <button id="celebrate-btn" class="btn-gold">Say Ameen &amp; Celebrate</button>
+    </header>
+    <main class="container">
+
+        <!--Relationship Tribute Cards-->
+        <section class="couples-grid">
+            <div class="card">
+                <div class="photo-frame">
+                    <img id="img-couple-1" src="images/is.jpg" alt="إسماء و صابرة" />
+                </div>
+                <h2>إسماء و صابرة</h2>
+                <p id="tribute-1" contenteditable="true" class="tribute-text">
+                    May Allah bless your Relationship with endless Sakinah, Barakah, and Joy in 2027.
+                </p>
+                <label class="btn-outline">
+                    Upload Photo
+                    <input type="file" accept="image/*" hidden onchange="previewImage(event, 'img-couple-1')" />
+                </label>
+            </div>
+            <div class="card">
+                <div class="photo-frame">
+                    <img id="img-couple-2" src="images/ha.jpg" alt="حمزة و أسماء" />
+                </div>
+                <h2>حمزة و أسماء</h2>
+                <p id="tribute-2" contenteditable="true" class="tribute-text">
+                    May Allah shower your bond with Mercy, Good Health, and abundant Rizq in 2027.
+                </p>
+                <label class="btn-outline">
+                    Upload Photo
+                    <input type="file" accept="image/*" hidden onchange="previewImage(event, 'img-couple-2')" />
+                </label>
+            </div>
+        </section>
+
+        <!--Audio Message Section-->
+        <section class="card audio-section">
+            <h2 id="audio-heading">Special Audio Message</h2>
+            <p id="audio-desc">Upload a voice note or record a quick New Year greeting directly here.</p>
+            <div class="audio-controls">
+                <label class="btn-outline">
+                    Upload Audio
+                    <input type="file" accept="audio/*" hidden id="audio-upload" />
+                </label>
+                <button id="record-btn" class="btn-gold">Start Recording</button>
+                <span id="record-timer" class="record-timer">00:00</span>
+                <button id="speed-toggle-btn" class="btn-outline" type="button" title="Toggle playback speed">Speed: 1x</button>
+                <button id="download-audio-btn" class="btn-outline" type="button">Download Voice Note</button>
+                <button id="reset-audio-btn" class="btn-outline" type="button">Reset Audio</button>
+            </div>
+            <audio id="audio-player" controls></audio>
+        </section>
+
+        <!--2026 Memories Gallery-->
+        <section class="card gallery-section">
+            <h2 id="gallery-heading">Our 2026 Memories</h2>
+            <div class="gallery-controls">
+                <input type="text" id="gallery-caption-input" class="gallery-caption-input" placeholder="Optional caption for added photos (e.g., Weekend hangout)" />
+                <label class="btn-outline">
+                    Add Photos to Gallery
+                    <input type="file" accept="image/*" multiple hidden id="gallery-upload" />
+                </label>
+                <button id="clear-gallery-btn" class="btn-outline" type="button">Clear Gallery</button>
+            </div>
+            <div id="gallery-grid" class="gallery-grid"></div>
+        </section>
+
+        <!--Personal Wishes & Notes Wall-->
+        <section class="card wishes-section">
+            <h2 id="wishes-heading">2026 Gratitude &amp; 2027 Wishes Wall</h2>
+            <p id="wishes-desc">Leave a short reflection on what you are grateful to Allah for in 2026 or a wish for 2027.</p>
+            <div class="prompt-chips" id="prompt-chips">
+                <button type="button" class="prompt-chip" data-prompt="Alhamdulillah for every blessing in 2026. May 2027 bring even more peace, growth, and barakah to our bond.">+ Gratitude</button>
+                <button type="button" class="prompt-chip" data-prompt="May Allah protect إسماء، صابرة، حمزة، and أسماء in 2027, strengthen our friendship, and grant us success in dunya and akhirah.">+ Du'a for All</button>
+                <button type="button" class="prompt-chip" data-prompt="Thank you Allah for good health, laughter, and loyal companionship throughout 2026. Ameen for a brighter 2027.">+ Good Health</button>
+            </div>
+            <div class="wish-form">
+                <input type="text" id="wish-name" placeholder="Your name (e.g., إسماء، صابرة، حمزة، أسماء)" />
+                <textarea id="wish-text" rows="5" placeholder="Write your gratitude note or 2027 du'a..."></textarea>
+                <button id="add-wish-btn" class="btn-gold">Post Note</button>
+            </div>
+            <div class="wish-actions">
+                <button id="copy-wishes-btn" class="btn-outline" type="button">Copy Notes</button>
+                <button id="download-wishes-btn" class="btn-outline" type="button">Download Notes</button>
+                <button id="export-backup-btn" class="btn-outline" type="button">Export Backup (.json)</button>
+                <label class="btn-outline" title="Restore saved tributes, gallery, and notes from a backup JSON file">
+                    Import Backup
+                    <input type="file" id="import-backup-input" accept=".json,application/json" hidden />
+                </label>
+                <button id="clear-wishes-btn" class="btn-outline" type="button">Clear All Notes</button>
+            </div>
+            <div id="wishes-list" class="wishes-list"></div>
+        </section>
+
+        <!--Closing Du'a-->
+        <section class="card dua-card">
+            <h2 id="dua-heading">Closing Du'a</h2>
+            <p id="dua-text">
+                O Allah, thank you for carrying us through 2026. Grant إسماء، صابرة، حمزة، and أسماء
+                steadfast Faith, Good Health, Strong Brotherhood and Sisterhood, and success in this life and the Hereafter. Ameen.
+            </p>
+        </section>
+    </main>
+
+    <!--Background Music Toggle-->
+    <div class="music-widget">
+        <span id="music-track-title" class="music-track-title" hidden></span>
+        <button id="music-toggle-btn" class="music-toggle-btn" type="button" aria-label="Play background music">
+            Play Music
+        </button>
+        <input id="music-volume-slider" class="music-volume-slider" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Background music volume" title="Volume" />
+        <label class="music-upload-btn" title="Choose background audio file">
+            + Track
+            <input type="file" id="bg-music-input" accept="audio/*" hidden />
+        </label>
+        <audio id="bg-music-audio" loop></audio>
+    </div>
+
+    <!--Photo Click Lightbox-->
+    <div id="lightbox" class="lightbox" aria-hidden="true">
+        <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close photo">&times;</button>
+        <button id="lightbox-prev" class="lightbox-nav lightbox-prev" type="button" aria-label="Previous photo">&#8249;</button>
+        <div class="lightbox-stage">
+            <img id="lightbox-img" class="lightbox-img" src="" alt="Enlarged photo preview" />
+            <p id="lightbox-caption" class="lightbox-caption"></p>
+            <div class="lightbox-actions">
+                <button id="lightbox-edit-caption" class="btn-outline lightbox-download" type="button">Edit Caption</button>
+                <button id="lightbox-download" class="btn-outline lightbox-download" type="button">Save Image</button>
+            </div>
+            <p id="lightbox-hint" class="lightbox-hint">Use ← / → keys or swipe on mobile • Esc to close</p>
+        </div>
+        <button id="lightbox-next" class="lightbox-nav lightbox-next" type="button" aria-label="Next photo">&#8250;</button>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
