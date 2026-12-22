@@ -69,10 +69,13 @@
                 <p id="tribute-1" contenteditable="true" class="tribute-text">
                     May Allah bless your Relationship with endless Sakinah, Barakah, and Joy in 2027.
                 </p>
-                <label class="btn-outline">
-                    Upload Photo
-                    <input type="file" accept="image/*" hidden onchange="previewImage(event, 'img-couple-1')" />
-                </label>
+                <div class="photo-actions">
+                    <label class="btn-outline">
+                        Upload Photo
+                        <input type="file" accept="image/*" hidden onchange="previewImage(event, 'img-couple-1')" />
+                    </label>
+                    <button type="button" id="delete-couple-1-btn" class="btn-outline btn-danger-outline" disabled title="Only uploaded photos can be deleted">Remove Uploaded</button>
+                </div>
             </div>
             <div class="card">
                 <div class="photo-frame">
@@ -82,10 +85,13 @@
                 <p id="tribute-2" contenteditable="true" class="tribute-text">
                     May Allah shower your bond with Mercy, Good Health, and abundant Rizq in 2027.
                 </p>
-                <label class="btn-outline">
-                    Upload Photo
-                    <input type="file" accept="image/*" hidden onchange="previewImage(event, 'img-couple-2')" />
-                </label>
+                <div class="photo-actions">
+                    <label class="btn-outline">
+                        Upload Photo
+                        <input type="file" accept="image/*" hidden onchange="previewImage(event, 'img-couple-2')" />
+                    </label>
+                    <button type="button" id="delete-couple-2-btn" class="btn-outline btn-danger-outline" disabled title="Only uploaded photos can be deleted">Remove Uploaded</button>
+                </div>
             </div>
         </section>
 
@@ -102,7 +108,7 @@
                 <span id="record-timer" class="record-timer">00:00</span>
                 <button id="speed-toggle-btn" class="btn-outline" type="button" title="Toggle playback speed">Speed: 1x</button>
                 <button id="download-audio-btn" class="btn-outline" type="button">Download Voice Note</button>
-                <button id="reset-audio-btn" class="btn-outline" type="button">Reset Audio</button>
+                <button id="reset-audio-btn" class="btn-outline btn-danger-outline" type="button">Delete Audio</button>
             </div>
             <audio id="audio-player" controls></audio>
         </section>
@@ -116,7 +122,7 @@
                     Add Photos to Gallery
                     <input type="file" accept="image/*" multiple hidden id="gallery-upload" />
                 </label>
-                <button id="clear-gallery-btn" class="btn-outline" type="button">Clear Gallery</button>
+                <button id="clear-gallery-btn" class="btn-outline btn-danger-outline" type="button">Clear Gallery</button>
             </div>
             <div id="gallery-grid" class="gallery-grid"></div>
         </section>
@@ -143,7 +149,7 @@
                     Import Backup
                     <input type="file" id="import-backup-input" accept=".json,application/json" hidden />
                 </label>
-                <button id="clear-wishes-btn" class="btn-outline" type="button">Clear All Notes</button>
+                <button id="clear-wishes-btn" class="btn-outline btn-danger-outline" type="button">Clear All Notes</button>
             </div>
             <div id="wishes-list" class="wishes-list"></div>
         </section>
@@ -169,6 +175,7 @@
             + Track
             <input type="file" id="bg-music-input" accept="audio/*" hidden />
         </label>
+        <button type="button" id="delete-music-btn" class="music-delete-btn" title="Delete background music track" aria-label="Delete background music track">Delete Track</button>
         <audio id="bg-music-audio" loop></audio>
     </div>
 
@@ -182,6 +189,7 @@
             <div class="lightbox-actions">
                 <button id="lightbox-edit-caption" class="btn-outline lightbox-download" type="button">Edit Caption</button>
                 <button id="lightbox-download" class="btn-outline lightbox-download" type="button">Save Image</button>
+                <button id="lightbox-delete" class="btn-outline btn-danger-outline lightbox-download" type="button">Delete Photo</button>
             </div>
             <p id="lightbox-hint" class="lightbox-hint">Use ← / → keys or swipe on mobile • Esc to close</p>
         </div>

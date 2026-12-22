@@ -10,10 +10,9 @@ const STORAGE_KEYS = {
 };
 
 // Cross-Phone Cloud Sync (Supabase REST + Public Storage Bucket)
-// Fill in url and apiKey after creating your Supabase project, bucket, and tables.
 const CLOUD_SYNC_CONFIG = {
-    url: "",
-    apiKey: "",
+    url: "https://rlyldzxqrvlmimaliyrj.supabase.co",
+    apiKey: "sb_publishable_iMYOFQ2dpJIr1ZL1bIhT4Q_Tq78YwS_",
     bucket: "love-square-media",
     wishesTable: "wishes",
     mediaTable: "shared_media",
@@ -29,6 +28,13 @@ function cloudHeaders(extra = {}) {
         Authorization: `Bearer ${CLOUD_SYNC_CONFIG.apiKey}`,
         ...extra,
     };
+}
+
+function extractStoragePathFromUrl(publicUrl) {
+    if (!publicUrl || !CLOUD_SYNC_CONFIG.url) return null;
+    const prefix = `${CLOUD_SYNC_CONFIG.url}/storage/v1/object/public/${CLOUD_SYNC_CONFIG.bucket}/`;
+    if (!publicUrl.startsWith(prefix)) return null;
+    return decodeURIComponent(publicUrl.slice(prefix.length).split("?")[0]);
 }
 
 async function uploadFileToCloud(slotOrPath, file) {
@@ -52,8 +58,28 @@ async function uploadFileToCloud(slotOrPath, file) {
     }
 }
 
+async function deleteFileFromCloud(publicUrlOrPath) {
+    if (!isCloudSyncEnabled() || !publicUrlOrPath) return false;
+    const objectPath = publicUrlOrPath.startsWith("http")
+        ? extractStoragePathFromUrl(publicUrlOrPath)
+        : publicUrlOrPath;
+    if (!objectPath) return false;
+    try {
+        const res = await fetch(
+            `${CLOUD_SYNC_CONFIG.url}/storage/v1/object/${CLOUD_SYNC_CONFIG.bucket}/${encodeURIComponent(objectPath)}`,
+            {
+                method: "DELETE",
+                headers: cloudHeaders(),
+            }
+        );
+        return res.ok;
+    } catch (err) {
+        return false;
+    }
+}
+
 async function upsertCloudMediaRecord(slot, payload) {
-    if (!isCloudSyncEnabled()) return;
+    if (!isCloudSyncEnabled() || !slot) return;
     try {
         await fetch(`${CLOUD_SYNC_CONFIG.url}/rest/v1/${CLOUD_SYNC_CONFIG.mediaTable}?on_conflict=slot`, {
             method: "POST",
@@ -65,6 +91,21 @@ async function upsertCloudMediaRecord(slot, payload) {
         });
     } catch (err) {
         // Keep local copy if offline
+    }
+}
+
+async function deleteCloudMediaRecord(slot) {
+    if (!isCloudSyncEnabled() || !slot) return;
+    try {
+        await fetch(
+            `${CLOUD_SYNC_CONFIG.url}/rest/v1/${CLOUD_SYNC_CONFIG.mediaTable}?slot=eq.${encodeURIComponent(slot)}`,
+            {
+                method: "DELETE",
+                headers: cloudHeaders({ Prefer: "return=minimal" }),
+            }
+        );
+    } catch (err) {
+        // Keep local deletion if offline
     }
 }
 
@@ -194,7 +235,7 @@ themeButtons.forEach((btn) => {
 });
 
 resetDefaultsBtn.addEventListener("click", async () => {
-    if (!confirm("Reset saved tributes, photos, gallery, audio, music, and notes back to defaults?")) return;
+    if (!confirm("Reset saved tributes, uploaded couple photos, gallery, audio, music, and notes back to defaults?")) return;
     Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
     await clearAllMediaBlobs();
     window.location.reload();
@@ -203,7 +244,7 @@ resetDefaultsBtn.addEventListener("click", async () => {
 const BILINGUAL_TEXT = {
     en: {
         heroTitle: "Alhamdulillah for 2026 & Happy New Year 2027!",
-        heroSubtitleHtml: 'Thanking Allah (SWT) for enabling us to complete 2026 together with Love, Faith, and friendship. Here\'s to another blessed year for <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.',
+        heroSubtitleHtml: "Thanking Allah (SWT) for enabling us to complete 2026 together with Love, Faith, and friendship. Here's to another blessed year for <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.",
         audioHeading: "Special Audio Message",
         audioDesc: "Upload a voice note or record a quick New Year greeting directly here.",
         galleryHeading: "Our 2026 Memories",
@@ -214,7 +255,7 @@ const BILINGUAL_TEXT = {
     },
     ar: {
         heroTitle: "الحمد لله على عام ٢٠٢٦ وكل عام وأنتم بخير ٢٠٢٧",
-        heroSubtitleHtml: 'نحمد الله تعالى على إتمام عام ٢٠٢٦ معاً بالمحبة والإيمان والأخوة، وعام جديد مبارك لـ <strong>إسماء و صابرة</strong> و <strong>حمزة و أسماء</strong>.',
+        heroSubtitleHtml: "نحمد الله تعالى على إتمام عام ٢٠٢٦ معاً بالمحبة والإيمان والأخوة، وعام جديد مبارك لـ <strong>إسماء و صابرة</strong> و <strong>حمزة و أسماء</strong>.",
         audioHeading: "رسالة صوتية خاصة",
         audioDesc: "ارفع رسالة صوتية أو سجّل تهنئة سريعة للعام الجديد هنا مباشرة.",
         galleryHeading: "ذكرياتنا في ٢٠٢٦",
@@ -256,7 +297,7 @@ langToggleBtn.addEventListener("click", () => {
 applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "emerald");
 applyLanguage(localStorage.getItem(STORAGE_KEYS.lang) || "en");
 
-// 1. Persistent tribute text & uploaded couple photos (keeps original photo intact and appends new ones)
+// 1. Persistent tribute text & uploaded couple photos (original photo is never deleted)
 const tribute1 = document.getElementById("tribute-1");
 const tribute2 = document.getElementById("tribute-2");
 
@@ -274,7 +315,72 @@ if (savedTributes.tribute2) tribute2.textContent = savedTributes.tribute2;
     });
 });
 
-let savedCouplePhotos = JSON.parse(localStorage.getItem(STORAGE_KEYS.photos)) || {};
+let savedCouplePhotos = JSON.parse(localStorage.getItem(STORAGE_KEYS.photos)) || {
+    "img-couple-1": [],
+    "img-couple-2": [],
+};
+
+const COUPLE_DELETE_BUTTON_MAP = {
+    "img-couple-1": "delete-couple-1-btn",
+    "img-couple-2": "delete-couple-2-btn",
+};
+
+function syncCoupleDeleteButtonState(imgId) {
+    const btn = document.getElementById(COUPLE_DELETE_BUTTON_MAP[imgId]);
+    if (!btn) return;
+    const list = Array.isArray(savedCouplePhotos[imgId]) ? savedCouplePhotos[imgId] : [];
+    btn.disabled = list.length === 0;
+}
+
+function appendCoupleExtraPhoto(imgId, entry) {
+    const originalImg = document.getElementById(imgId);
+    const frame = originalImg ? originalImg.parentElement : null;
+    if (!frame || !entry || !entry.src) return;
+    if (frame.querySelector(`img[data-couple-upload-id="${entry.id}"]`)) return;
+
+    const extraImg = document.createElement("img");
+    extraImg.src = entry.src;
+    extraImg.alt = entry.alt || "Uploaded Photo";
+    extraImg.dataset.coupleUploadId = entry.id;
+    extraImg.dataset.isUploadedCouple = "true";
+    frame.appendChild(extraImg);
+    syncCoupleDeleteButtonState(imgId);
+}
+
+async function deleteCoupleUploadedPhoto(imgId, uploadId) {
+    const list = Array.isArray(savedCouplePhotos[imgId]) ? savedCouplePhotos[imgId] : [];
+    const target = uploadId ? list.find((item) => item.id === uploadId) : list[list.length - 1];
+    if (!target) return;
+
+    savedCouplePhotos[imgId] = list.filter((item) => item.id !== target.id);
+    safeSetLocalStorage(STORAGE_KEYS.photos, savedCouplePhotos);
+
+    const originalImg = document.getElementById(imgId);
+    const frame = originalImg ? originalImg.parentElement : null;
+    if (frame) {
+        const el = frame.querySelector(`img[data-couple-upload-id="${target.id}"]`);
+        if (el) el.remove();
+    }
+
+    if (target.dbKey) await deleteMediaBlob(target.dbKey);
+    if (target.src) await deleteFileFromCloud(target.src);
+    if (target.slot) await deleteCloudMediaRecord(target.slot);
+
+    syncCoupleDeleteButtonState(imgId);
+}
+
+["img-couple-1", "img-couple-2"].forEach((imgId) => {
+    const btn = document.getElementById(COUPLE_DELETE_BUTTON_MAP[imgId]);
+    if (btn) {
+        btn.addEventListener("click", async () => {
+            const list = savedCouplePhotos[imgId] || [];
+            if (list.length === 0) return;
+            if (!confirm("Delete the most recently uploaded photo for this card? (Original photo stays intact.)")) return;
+            await deleteCoupleUploadedPhoto(imgId);
+        });
+    }
+    syncCoupleDeleteButtonState(imgId);
+});
 
 async function loadSavedCouplePhotos() {
     for (const imgId of ["img-couple-1", "img-couple-2"]) {
@@ -283,6 +389,20 @@ async function loadSavedCouplePhotos() {
         if (defaultSrc) {
             imgEl.src = defaultSrc;
         }
+        const entries = Array.isArray(savedCouplePhotos[imgId]) ? savedCouplePhotos[imgId] : [];
+        for (const entry of entries) {
+            if (entry.dbKey) {
+                const blob = await getMediaBlob(entry.dbKey);
+                if (blob) {
+                    appendCoupleExtraPhoto(imgId, { ...entry, src: URL.createObjectURL(blob) });
+                    continue;
+                }
+            }
+            if (entry.src) {
+                appendCoupleExtraPhoto(imgId, entry);
+            }
+        }
+        syncCoupleDeleteButtonState(imgId);
     }
 }
 loadSavedCouplePhotos();
@@ -291,28 +411,38 @@ async function previewImage(event, imgId) {
     const file = event.target.files[0];
     if (!file) return;
 
-    const originalImg = document.getElementById(imgId);
-    const frame = originalImg ? originalImg.parentElement : null;
-    const objectUrl = URL.createObjectURL(file);
+    const uploadId = `up-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const dbKey = `couple-${imgId}-${uploadId}`;
+    const slot = `couple-${imgId}-${uploadId}`;
 
-    if (frame) {
-        const extraImg = document.createElement("img");
-        extraImg.src = objectUrl;
-        extraImg.alt = file.name.replace(/\.[^.]+$/, "") || "Uploaded Photo";
-        frame.appendChild(extraImg);
-    }
-
-    await saveMediaBlob(`couple-${imgId}-${Date.now()}`, file);
-
+    await saveMediaBlob(dbKey, file);
     const cloudUrl = await uploadFileToCloud(`couple-${imgId}`, file);
+    const displaySrc = cloudUrl || URL.createObjectURL(file);
+
+    const entry = {
+        id: uploadId,
+        dbKey,
+        slot,
+        src: cloudUrl || null,
+        alt: file.name.replace(/\.[^.]+$/, "") || "Uploaded Photo",
+    };
+
+    if (!Array.isArray(savedCouplePhotos[imgId])) {
+        savedCouplePhotos[imgId] = [];
+    }
+    savedCouplePhotos[imgId].push(entry);
+    safeSetLocalStorage(STORAGE_KEYS.photos, savedCouplePhotos);
+
+    appendCoupleExtraPhoto(imgId, { ...entry, src: displaySrc });
+
     if (cloudUrl) {
-        await upsertCloudMediaRecord(`couple-${imgId}-${Date.now()}`, { url: cloudUrl });
+        await upsertCloudMediaRecord(slot, { url: cloudUrl, alt: entry.alt });
     }
 
     event.target.value = "";
 }
 
-// 2. Upload audio message, playback speed, download & reset
+// 2. Upload audio message, playback speed, download & delete
 const audioUpload = document.getElementById("audio-upload");
 const audioPlayer = document.getElementById("audio-player");
 const downloadAudioBtn = document.getElementById("download-audio-btn");
@@ -342,13 +472,17 @@ audioUpload.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
     currentAudioDownloadName = file.name || "audio-message-2027";
-    localStorage.setItem(STORAGE_KEYS.voiceMeta, JSON.stringify({ fileName: currentAudioDownloadName }));
+    const localObjUrl = URL.createObjectURL(file);
     await saveMediaBlob("voice-note-2027", file);
-    audioPlayer.src = URL.createObjectURL(file);
+    audioPlayer.src = localObjUrl;
     audioPlayer.playbackRate = isFastSpeed ? 1.25 : 1.0;
     audioPlayer.play();
 
     const cloudUrl = await uploadFileToCloud("voice-note", file);
+    localStorage.setItem(
+        STORAGE_KEYS.voiceMeta,
+        JSON.stringify({ fileName: currentAudioDownloadName, cloudUrl: cloudUrl || null })
+    );
     if (cloudUrl) {
         await upsertCloudMediaRecord("voice-note", { url: cloudUrl, file_name: currentAudioDownloadName });
     }
@@ -365,7 +499,7 @@ downloadAudioBtn.addEventListener("click", () => {
     link.click();
 });
 
-// 3. Record live voice message with timer & reset button
+// 3. Record live voice message with timer & delete button
 const recordBtn = document.getElementById("record-btn");
 const recordTimerEl = document.getElementById("record-timer");
 let mediaRecorder;
@@ -396,6 +530,10 @@ resetAudioBtn.addEventListener("click", async () => {
     recordBtn.textContent = "Start Recording";
     isFastSpeed = false;
     speedToggleBtn.textContent = "Speed: 1x";
+
+    const meta = JSON.parse(localStorage.getItem(STORAGE_KEYS.voiceMeta)) || {};
+    const cloudUrlToDelete = meta.cloudUrl || (audioPlayer.src && audioPlayer.src.startsWith("http") ? audioPlayer.src : null);
+
     audioPlayer.pause();
     audioPlayer.removeAttribute("src");
     audioPlayer.load();
@@ -403,6 +541,8 @@ resetAudioBtn.addEventListener("click", async () => {
     currentAudioDownloadName = "voice-greeting-2027.webm";
     localStorage.removeItem(STORAGE_KEYS.voiceMeta);
     await deleteMediaBlob("voice-note-2027");
+    if (cloudUrlToDelete) await deleteFileFromCloud(cloudUrlToDelete);
+    await deleteCloudMediaRecord("voice-note");
 });
 
 recordBtn.addEventListener("click", async () => {
@@ -421,7 +561,6 @@ recordBtn.addEventListener("click", async () => {
         mediaRecorder.onstop = async () => {
             const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
             currentAudioDownloadName = "voice-greeting-2027.webm";
-            localStorage.setItem(STORAGE_KEYS.voiceMeta, JSON.stringify({ fileName: currentAudioDownloadName }));
             await saveMediaBlob("voice-note-2027", audioBlob);
             audioPlayer.src = URL.createObjectURL(audioBlob);
             audioPlayer.playbackRate = isFastSpeed ? 1.25 : 1.0;
@@ -429,6 +568,10 @@ recordBtn.addEventListener("click", async () => {
             stopRecordTimer();
 
             const cloudUrl = await uploadFileToCloud("voice-note", audioBlob);
+            localStorage.setItem(
+                STORAGE_KEYS.voiceMeta,
+                JSON.stringify({ fileName: currentAudioDownloadName, cloudUrl: cloudUrl || null })
+            );
             if (cloudUrl) {
                 await upsertCloudMediaRecord("voice-note", { url: cloudUrl, file_name: currentAudioDownloadName });
             }
@@ -449,7 +592,7 @@ recordBtn.addEventListener("click", async () => {
     }
 });
 
-// 4. Persistent 2026 memories gallery (existing photos remain when new photos are added)
+// 4. Persistent 2026 memories gallery (per-item delete + clear all + cloud sync)
 const galleryUpload = document.getElementById("gallery-upload");
 const galleryCaptionInput = document.getElementById("gallery-caption-input");
 const galleryGrid = document.getElementById("gallery-grid");
@@ -457,14 +600,51 @@ const clearGalleryBtn = document.getElementById("clear-gallery-btn");
 
 let savedGallery = JSON.parse(localStorage.getItem(STORAGE_KEYS.gallery)) || [];
 
+async function deleteGalleryItemById(itemId) {
+    if (!itemId) return;
+    const item = savedGallery.find((g) => g.id === itemId);
+    savedGallery = savedGallery.filter((g) => g.id !== itemId);
+    safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
+
+    const card = galleryGrid.querySelector(`.gallery-item[data-gallery-id="${itemId}"]`);
+    if (card) card.remove();
+
+    if (item && item.dbKey) await deleteMediaBlob(item.dbKey);
+    if (item && item.src) await deleteFileFromCloud(item.src);
+    await deleteCloudMediaRecord(`gallery-${itemId}`);
+}
+
 function appendGalleryImage(src, altText, itemId) {
     if (!src) return;
-    if (itemId && galleryGrid.querySelector(`img[data-gallery-id="${itemId}"]`)) return;
+    if (itemId && galleryGrid.querySelector(`.gallery-item[data-gallery-id="${itemId}"]`)) return;
+
+    const card = document.createElement("div");
+    card.className = "gallery-item";
+    if (itemId) card.dataset.galleryId = itemId;
+
     const img = document.createElement("img");
     img.src = src;
     img.alt = altText || "2026 Memory";
     if (itemId) img.dataset.galleryId = itemId;
-    galleryGrid.appendChild(img);
+
+    const caption = document.createElement("span");
+    caption.className = "gallery-item-caption";
+    caption.textContent = altText || "2026 Memory";
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "gallery-delete-btn";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        if (!confirm("Delete this photo from the gallery across devices?")) return;
+        await deleteGalleryItemById(itemId);
+    });
+
+    card.appendChild(img);
+    card.appendChild(caption);
+    if (itemId) card.appendChild(delBtn);
+    galleryGrid.appendChild(card);
 }
 
 async function loadSavedGallery() {
@@ -541,13 +721,17 @@ clearGalleryBtn.addEventListener("click", async () => {
         alert("The gallery is already empty.");
         return;
     }
-    if (!confirm("Remove all saved photos from the gallery?")) return;
-    for (const item of savedGallery) {
-        if (item.dbKey) await deleteMediaBlob(item.dbKey);
-    }
+    if (!confirm("Remove all saved photos from the gallery across devices?")) return;
+    const itemsToRemove = [...savedGallery];
     savedGallery = [];
     safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
     galleryGrid.innerHTML = "";
+
+    for (const item of itemsToRemove) {
+        if (item.dbKey) await deleteMediaBlob(item.dbKey);
+        if (item.src) await deleteFileFromCloud(item.src);
+        if (item.id) await deleteCloudMediaRecord(`gallery-${item.id}`);
+    }
 });
 
 // 5. Theme-matched confetti animation
@@ -641,7 +825,7 @@ function updateCountdown() {
 updateCountdown();
 setInterval(updateCountdown, 1000);
 
-// 7. Personal Wishes & Notes Wall (with Pinning, Prompt Chips, localStorage, JSON backup & cloud)
+// 7. Personal Wishes & Notes Wall (with Pinning, Delete, Clear All, localStorage, JSON backup & cloud)
 const wishNameInput = document.getElementById("wish-name");
 const wishTextInput = document.getElementById("wish-text");
 const addWishBtn = document.getElementById("add-wish-btn");
@@ -663,11 +847,11 @@ function saveWishes() {
 async function syncWishToCloud(wish) {
     if (!isCloudSyncEnabled()) return;
     try {
-        await fetch(`${CLOUD_SYNC_CONFIG.url}/rest/v1/${CLOUD_SYNC_CONFIG.wishesTable}`, {
+        await fetch(`${CLOUD_SYNC_CONFIG.url}/rest/v1/${CLOUD_SYNC_CONFIG.wishesTable}?on_conflict=id`, {
             method: "POST",
             headers: cloudHeaders({
                 "Content-Type": "application/json",
-                Prefer: "return=minimal",
+                Prefer: "resolution=merge-duplicates,return=minimal",
             }),
             body: JSON.stringify([{
                 id: wish.id,
@@ -681,6 +865,36 @@ async function syncWishToCloud(wish) {
     }
 }
 
+async function deleteWishFromCloud(wishId) {
+    if (!isCloudSyncEnabled() || !wishId) return;
+    try {
+        await fetch(
+            `${CLOUD_SYNC_CONFIG.url}/rest/v1/${CLOUD_SYNC_CONFIG.wishesTable}?id=eq.${encodeURIComponent(wishId)}`,
+            {
+                method: "DELETE",
+                headers: cloudHeaders({ Prefer: "return=minimal" }),
+            }
+        );
+    } catch (err) {
+        // Keep local deletion if offline
+    }
+}
+
+async function clearAllWishesFromCloud() {
+    if (!isCloudSyncEnabled()) return;
+    try {
+        await fetch(
+            `${CLOUD_SYNC_CONFIG.url}/rest/v1/${CLOUD_SYNC_CONFIG.wishesTable}?id=gt.0`,
+            {
+                method: "DELETE",
+                headers: cloudHeaders({ Prefer: "return=minimal" }),
+            }
+        );
+    } catch (err) {
+        // Keep local clear if offline
+    }
+}
+
 async function loadCloudWishesAndMedia() {
     if (!isCloudSyncEnabled()) return;
     try {
@@ -690,9 +904,12 @@ async function loadCloudWishesAndMedia() {
         );
         if (res.ok) {
             const remoteWishes = await res.json();
-            if (Array.isArray(remoteWishes) && remoteWishes.length > 0) {
+            if (Array.isArray(remoteWishes)) {
                 const mergedMap = new Map();
-                [...savedWishes, ...remoteWishes].forEach((w) => mergedMap.set(w.id, w));
+                remoteWishes.forEach((w) => mergedMap.set(w.id, w));
+                savedWishes.forEach((w) => {
+                    if (!mergedMap.has(w.id)) mergedMap.set(w.id, w);
+                });
                 savedWishes = Array.from(mergedMap.values());
                 saveWishes();
                 renderAllWishes();
@@ -704,6 +921,7 @@ async function loadCloudWishesAndMedia() {
 
     const records = await fetchCloudMediaRecords();
     let galleryChanged = false;
+    let coupleChanged = false;
 
     for (const rec of records) {
         if (!rec || !rec.slot || !rec.url) continue;
@@ -716,11 +934,11 @@ async function loadCloudWishesAndMedia() {
             }
         } else if (rec.slot === "bg-music") {
             const hasLocal = await getMediaBlob("bg-music-2027");
-            if (!hasLocal) {
+            if (!hasLocal && typeof bgMusicAudio !== "undefined" && bgMusicAudio) {
                 bgMusicUrl = rec.url;
                 bgMusicAudio.src = rec.url;
                 bgMusicAudio.load();
-                if (rec.track_name) {
+                if (rec.track_name && musicTrackTitle) {
                     musicTrackTitle.textContent = rec.track_name;
                     musicTrackTitle.hidden = false;
                 }
@@ -737,11 +955,34 @@ async function loadCloudWishesAndMedia() {
                 savedGallery[existingIndex].src = rec.url;
                 galleryChanged = true;
             }
+        } else if (rec.slot.startsWith("couple-img-couple-1-")) {
+            const uploadId = rec.slot.replace(/^couple-img-couple-1-/, "");
+            const list = savedCouplePhotos["img-couple-1"] || [];
+            if (!list.some((item) => item.id === uploadId)) {
+                const entry = { id: uploadId, slot: rec.slot, src: rec.url, alt: rec.alt || "Uploaded Photo" };
+                list.push(entry);
+                savedCouplePhotos["img-couple-1"] = list;
+                coupleChanged = true;
+                appendCoupleExtraPhoto("img-couple-1", entry);
+            }
+        } else if (rec.slot.startsWith("couple-img-couple-2-")) {
+            const uploadId = rec.slot.replace(/^couple-img-couple-2-/, "");
+            const list = savedCouplePhotos["img-couple-2"] || [];
+            if (!list.some((item) => item.id === uploadId)) {
+                const entry = { id: uploadId, slot: rec.slot, src: rec.url, alt: rec.alt || "Uploaded Photo" };
+                list.push(entry);
+                savedCouplePhotos["img-couple-2"] = list;
+                coupleChanged = true;
+                appendCoupleExtraPhoto("img-couple-2", entry);
+            }
         }
     }
 
     if (galleryChanged) {
         safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
+    }
+    if (coupleChanged) {
+        safeSetLocalStorage(STORAGE_KEYS.photos, savedCouplePhotos);
     }
 }
 
@@ -771,22 +1012,23 @@ function renderAllWishes() {
         pinBtn.type = "button";
         pinBtn.className = wish.pinned ? "pin-wish-btn active" : "pin-wish-btn";
         pinBtn.textContent = wish.pinned ? "Pinned" : "Pin";
-        pinBtn.addEventListener("click", () => {
-            savedWishes = savedWishes.map((item) =>
-                item.id === wish.id ? { ...item, pinned: !item.pinned } : item
-            );
+        pinBtn.addEventListener("click", async () => {
+            const updatedWish = { ...wish, pinned: !wish.pinned };
+            savedWishes = savedWishes.map((item) => (item.id === wish.id ? updatedWish : item));
             saveWishes();
             renderAllWishes();
+            await syncWishToCloud(updatedWish);
         });
 
         const deleteBtn = document.createElement("button");
         deleteBtn.type = "button";
         deleteBtn.className = "delete-wish-btn";
         deleteBtn.textContent = "Delete";
-        deleteBtn.addEventListener("click", () => {
+        deleteBtn.addEventListener("click", async () => {
             savedWishes = savedWishes.filter((item) => item.id !== wish.id);
             saveWishes();
             renderAllWishes();
+            await deleteWishFromCloud(wish.id);
         });
 
         actions.appendChild(pinBtn);
@@ -874,15 +1116,14 @@ exportBackupBtn.addEventListener("click", () => {
         theme: localStorage.getItem(STORAGE_KEYS.theme) || "emerald",
         lang: localStorage.getItem(STORAGE_KEYS.lang) || "en",
         tributes: savedTributes,
-        couplePhotos: savedCouplePhotos,
-        gallery: savedGallery,
         wishes: savedWishes,
+        gallery: savedGallery.map((g) => ({ id: g.id, src: g.src || "", alt: g.alt || "" })),
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "alhamdulillah-2026-2027-backup.json";
+    link.download = "love-square-2027-backup.json";
     link.click();
     URL.revokeObjectURL(url);
 });
@@ -891,260 +1132,316 @@ importBackupInput.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
     try {
-        const raw = await file.text();
-        const data = JSON.parse(raw);
-
-        if (data.theme) applyTheme(data.theme);
-        if (data.lang) applyLanguage(data.lang);
-
-        if (data.tributes && typeof data.tributes === "object") {
-            savedTributes = data.tributes;
+        const parsed = JSON.parse(await file.text());
+        if (parsed.theme) applyTheme(parsed.theme);
+        if (parsed.lang) applyLanguage(parsed.lang);
+        if (parsed.tributes && typeof parsed.tributes === "object") {
+            savedTributes = { ...savedTributes, ...parsed.tributes };
             if (savedTributes.tribute1) tribute1.textContent = savedTributes.tribute1;
             if (savedTributes.tribute2) tribute2.textContent = savedTributes.tribute2;
             safeSetLocalStorage(STORAGE_KEYS.tributes, savedTributes);
         }
-
-        if (data.couplePhotos && typeof data.couplePhotos === "object") {
-            savedCouplePhotos = data.couplePhotos;
-            for (const imgId of ["img-couple-1", "img-couple-2"]) {
-                if (savedCouplePhotos[imgId]) {
-                    document.getElementById(imgId).src = savedCouplePhotos[imgId];
+        if (Array.isArray(parsed.wishes)) {
+            savedWishes = parsed.wishes;
+            saveWishes();
+            renderAllWishes();
+            for (const w of savedWishes) await syncWishToCloud(w);
+        }
+        if (Array.isArray(parsed.gallery)) {
+            for (const item of parsed.gallery) {
+                if (item && item.src) {
+                    const id = item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                    if (!savedGallery.some((g) => g.id === id)) {
+                        savedGallery.push({ id, src: item.src, alt: item.alt || "2026 Memory" });
+                        appendGalleryImage(item.src, item.alt || "2026 Memory", id);
+                    }
                 }
             }
-            safeSetLocalStorage(STORAGE_KEYS.photos, savedCouplePhotos);
-        }
-
-        if (Array.isArray(data.gallery)) {
-            savedGallery = data.gallery;
-            galleryGrid.innerHTML = "";
-            await loadSavedGallery();
             safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
         }
-
-        if (Array.isArray(data.wishes)) {
-            savedWishes = data.wishes;
-            renderAllWishes();
-            saveWishes();
-        }
-
-        alert("Backup restored successfully.");
+        alert("Backup restored.");
     } catch (err) {
-        alert("Could not import backup. Make sure you selected a valid .json backup file.");
+        alert("Could not read that backup file.");
     }
-    importBackupInput.value = "";
+    event.target.value = "";
 });
 
-clearWishesBtn.addEventListener("click", () => {
+clearWishesBtn.addEventListener("click", async () => {
     if (savedWishes.length === 0) {
-        alert("The wishes wall is already empty.");
+        alert("There are no notes to clear.");
         return;
     }
-    if (!confirm("Delete all saved notes from this browser?")) return;
+    if (!confirm("Delete all saved notes across devices?")) return;
     savedWishes = [];
     saveWishes();
     renderAllWishes();
+    await clearAllWishesFromCloud();
 });
 
-// 8. Photo Click Lightbox (with Caption, Inline Caption Edit, Prev/Next, Swipe, Hint & Save Image)
+// 8. Background Music Widget (Play/Pause, Volume, Upload & Delete Track)
+const musicToggleBtn = document.getElementById("music-toggle-btn");
+const musicVolumeSlider = document.getElementById("music-volume-slider");
+const bgMusicInput = document.getElementById("bg-music-input");
+const deleteMusicBtn = document.getElementById("delete-music-btn");
+const musicTrackTitle = document.getElementById("music-track-title");
+const bgMusicAudio = document.getElementById("bg-music-audio");
+let bgMusicUrl = "";
+
+function syncMusicDeleteButtonState() {
+    if (!deleteMusicBtn) return;
+    const hasTrack = Boolean(bgMusicAudio && (bgMusicAudio.getAttribute("src") || bgMusicUrl));
+    deleteMusicBtn.disabled = !hasTrack;
+}
+
+if (bgMusicAudio && musicVolumeSlider) {
+    bgMusicAudio.volume = Number(musicVolumeSlider.value) || 0.6;
+    musicVolumeSlider.addEventListener("input", () => {
+        bgMusicAudio.volume = Number(musicVolumeSlider.value);
+    });
+}
+
+async function loadSavedBgMusic() {
+    const meta = JSON.parse(localStorage.getItem(STORAGE_KEYS.musicMeta)) || {};
+    const blob = await getMediaBlob("bg-music-2027");
+    if (blob && bgMusicAudio) {
+        bgMusicUrl = URL.createObjectURL(blob);
+        bgMusicAudio.src = bgMusicUrl;
+        if (meta.trackName && musicTrackTitle) {
+            musicTrackTitle.textContent = meta.trackName;
+            musicTrackTitle.hidden = false;
+        }
+    } else if (meta.cloudUrl && bgMusicAudio) {
+        bgMusicUrl = meta.cloudUrl;
+        bgMusicAudio.src = meta.cloudUrl;
+        if (meta.trackName && musicTrackTitle) {
+            musicTrackTitle.textContent = meta.trackName;
+            musicTrackTitle.hidden = false;
+        }
+    }
+    syncMusicDeleteButtonState();
+}
+loadSavedBgMusic();
+
+if (musicToggleBtn && bgMusicAudio) {
+    musicToggleBtn.addEventListener("click", async () => {
+        if (!bgMusicAudio.src) {
+            alert("Upload a background music track first using + Track.");
+            return;
+        }
+        if (bgMusicAudio.paused) {
+            try {
+                await bgMusicAudio.play();
+                musicToggleBtn.textContent = "Pause Music";
+            } catch (err) {
+                alert("Could not play audio. Tap again or check the audio file.");
+            }
+        } else {
+            bgMusicAudio.pause();
+            musicToggleBtn.textContent = "Play Music";
+        }
+    });
+
+    bgMusicAudio.addEventListener("ended", () => {
+        musicToggleBtn.textContent = "Play Music";
+    });
+}
+
+if (bgMusicInput && bgMusicAudio) {
+    bgMusicInput.addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const trackName = file.name.replace(/\.[^.]+$/, "") || "Background Track";
+        bgMusicUrl = URL.createObjectURL(file);
+        bgMusicAudio.src = bgMusicUrl;
+        if (musicTrackTitle) {
+            musicTrackTitle.textContent = trackName;
+            musicTrackTitle.hidden = false;
+        }
+        await saveMediaBlob("bg-music-2027", file);
+        syncMusicDeleteButtonState();
+
+        try {
+            await bgMusicAudio.play();
+            if (musicToggleBtn) musicToggleBtn.textContent = "Pause Music";
+        } catch (err) {
+            // Autoplay may be blocked until user clicks Play
+        }
+
+        const cloudUrl = await uploadFileToCloud("bg-music", file);
+        localStorage.setItem(
+            STORAGE_KEYS.musicMeta,
+            JSON.stringify({ trackName, cloudUrl: cloudUrl || null })
+        );
+        if (cloudUrl) {
+            await upsertCloudMediaRecord("bg-music", { url: cloudUrl, track_name: trackName });
+        }
+        event.target.value = "";
+    });
+}
+
+if (deleteMusicBtn && bgMusicAudio) {
+    deleteMusicBtn.addEventListener("click", async () => {
+        if (!bgMusicAudio.getAttribute("src") && !bgMusicUrl) return;
+        if (!confirm("Delete the background music track across devices?")) return;
+
+        const meta = JSON.parse(localStorage.getItem(STORAGE_KEYS.musicMeta)) || {};
+        const cloudUrlToDelete = meta.cloudUrl || (bgMusicUrl && bgMusicUrl.startsWith("http") ? bgMusicUrl : null);
+
+        bgMusicAudio.pause();
+        bgMusicAudio.removeAttribute("src");
+        bgMusicAudio.load();
+        bgMusicUrl = "";
+        if (musicToggleBtn) musicToggleBtn.textContent = "Play Music";
+        if (musicTrackTitle) {
+            musicTrackTitle.textContent = "";
+            musicTrackTitle.hidden = true;
+        }
+        localStorage.removeItem(STORAGE_KEYS.musicMeta);
+        await deleteMediaBlob("bg-music-2027");
+        if (cloudUrlToDelete) await deleteFileFromCloud(cloudUrlToDelete);
+        await deleteCloudMediaRecord("bg-music");
+        syncMusicDeleteButtonState();
+    });
+}
+
+// 9. Photo Lightbox (View, Edit Caption, Download & Delete Uploaded/Gallery Photos)
 const lightbox = document.getElementById("lightbox");
 const lightboxImg = document.getElementById("lightbox-img");
 const lightboxCaption = document.getElementById("lightbox-caption");
 const lightboxClose = document.getElementById("lightbox-close");
 const lightboxPrev = document.getElementById("lightbox-prev");
 const lightboxNext = document.getElementById("lightbox-next");
-const lightboxDownload = document.getElementById("lightbox-download");
 const lightboxEditCaption = document.getElementById("lightbox-edit-caption");
+const lightboxDownload = document.getElementById("lightbox-download");
+const lightboxDelete = document.getElementById("lightbox-delete");
 
-let lightboxPhotos = [];
-let currentLightboxIndex = -1;
-let touchStartX = null;
+let lightboxItems = [];
+let lightboxIndex = 0;
 
-function getAllLightboxPhotos() {
-    return Array.from(document.querySelectorAll(".photo-frame img, .gallery-grid img"));
+function collectLightboxItems() {
+    const imgs = Array.from(document.querySelectorAll(".photo-frame img, .gallery-grid img"));
+    return imgs.map((img) => ({
+        el: img,
+        src: img.src,
+        alt: img.alt || "Photo",
+        galleryId: img.dataset.galleryId || null,
+        coupleUploadId: img.dataset.coupleUploadId || null,
+        coupleImgId: img.dataset.coupleUploadId && img.parentElement
+            ? (img.parentElement.querySelector('img[id^="img-couple-"]') || {}).id || null
+            : null,
+    }));
 }
 
-function updateLightboxCaptionDisplay() {
-    if (currentLightboxIndex < 0 || !lightboxPhotos[currentLightboxIndex]) return;
-    const targetImg = lightboxPhotos[currentLightboxIndex];
-    const captionText = targetImg.alt || "2026 & 2027 Memory";
-    lightboxImg.alt = captionText;
-    lightboxCaption.textContent = `${captionText} (${currentLightboxIndex + 1} / ${lightboxPhotos.length})`;
+function updateLightboxDeleteVisibility(item) {
+    if (!lightboxDelete || !item) return;
+    const canDelete = Boolean(item.galleryId || item.coupleUploadId);
+    lightboxDelete.hidden = !canDelete;
 }
 
 function showLightboxAt(index) {
-    if (lightboxPhotos.length === 0) return;
-    currentLightboxIndex = (index + lightboxPhotos.length) % lightboxPhotos.length;
-    const targetImg = lightboxPhotos[currentLightboxIndex];
-
-    lightboxImg.src = targetImg.src;
-    updateLightboxCaptionDisplay();
-    lightbox.classList.add("open");
-    lightbox.setAttribute("aria-hidden", "false");
+    lightboxItems = collectLightboxItems();
+    if (lightboxItems.length === 0) return;
+    lightboxIndex = ((index % lightboxItems.length) + lightboxItems.length) % lightboxItems.length;
+    const current = lightboxItems[lightboxIndex];
+    lightboxImg.src = current.src;
+    lightboxImg.alt = current.alt;
+    lightboxCaption.textContent = current.alt;
+    updateLightboxDeleteVisibility(current);
 }
 
-function openLightboxFromImg(clickedImg) {
-    if (!clickedImg || !clickedImg.src) return;
-    lightboxPhotos = getAllLightboxPhotos();
-    const foundIndex = lightboxPhotos.indexOf(clickedImg);
-    showLightboxAt(foundIndex >= 0 ? foundIndex : 0);
+function openLightboxFromElement(imgEl) {
+    lightboxItems = collectLightboxItems();
+    const foundIdx = lightboxItems.findIndex((item) => item.el === imgEl);
+    if (foundIdx === -1) return;
+    showLightboxAt(foundIdx);
+    lightbox.classList.add("open");
+    lightbox.setAttribute("aria-hidden", "false");
 }
 
 function closeLightbox() {
     lightbox.classList.remove("open");
     lightbox.setAttribute("aria-hidden", "true");
-    lightboxImg.src = "";
-    lightboxCaption.textContent = "";
-    currentLightboxIndex = -1;
 }
-
-lightboxEditCaption.addEventListener("click", (event) => {
-    event.stopPropagation();
-    if (currentLightboxIndex < 0 || !lightboxPhotos[currentLightboxIndex]) return;
-    const targetImg = lightboxPhotos[currentLightboxIndex];
-    const updated = prompt("Enter a new caption for this photo:", targetImg.alt || "");
-    if (updated === null) return;
-    const trimmed = updated.trim() || "2026 & 2027 Memory";
-    targetImg.alt = trimmed;
-
-    const galleryId = targetImg.dataset.galleryId;
-    if (galleryId) {
-        savedGallery = savedGallery.map((item) =>
-            item.id === galleryId ? { ...item, alt: trimmed } : item
-        );
-        safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
-    }
-    updateLightboxCaptionDisplay();
-});
-
-lightboxDownload.addEventListener("click", (event) => {
-    event.stopPropagation();
-    if (!lightboxImg.src) return;
-    const link = document.createElement("a");
-    link.href = lightboxImg.src;
-    const cleanName = (lightboxImg.alt || "memory-photo").replace(/[^a-zA-Z0-9-_]+/g, "-").toLowerCase();
-    link.download = `${cleanName}.jpg`;
-    link.click();
-});
 
 document.addEventListener("click", (event) => {
-    const clickedImg = event.target.closest(".photo-frame img, .gallery-grid img");
-    if (clickedImg) {
-        openLightboxFromImg(clickedImg);
-        return;
-    }
-
-    if (event.target === lightbox || event.target === lightboxClose) {
-        closeLightbox();
+    const targetImg = event.target.closest(".photo-frame img, .gallery-grid img");
+    if (targetImg) {
+        openLightboxFromElement(targetImg);
     }
 });
 
-lightboxPrev.addEventListener("click", (event) => {
-    event.stopPropagation();
-    showLightboxAt(currentLightboxIndex - 1);
-});
+if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+if (lightboxPrev) lightboxPrev.addEventListener("click", () => showLightboxAt(lightboxIndex - 1));
+if (lightboxNext) lightboxNext.addEventListener("click", () => showLightboxAt(lightboxIndex + 1));
 
-lightboxNext.addEventListener("click", (event) => {
-    event.stopPropagation();
-    showLightboxAt(currentLightboxIndex + 1);
-});
+if (lightbox) {
+    lightbox.addEventListener("click", (event) => {
+        if (event.target === lightbox) closeLightbox();
+    });
+}
 
-lightbox.addEventListener("touchstart", (event) => {
-    if (!lightbox.classList.contains("open") || event.touches.length !== 1) return;
-    touchStartX = event.touches[0].clientX;
-}, { passive: true });
+if (lightboxEditCaption) {
+    lightboxEditCaption.addEventListener("click", async () => {
+        const current = lightboxItems[lightboxIndex];
+        if (!current) return;
+        const nextCaption = prompt("Update photo caption:", current.alt);
+        if (nextCaption === null) return;
+        const trimmed = nextCaption.trim() || current.alt;
+        current.alt = trimmed;
+        current.el.alt = trimmed;
+        lightboxCaption.textContent = trimmed;
 
-lightbox.addEventListener("touchend", (event) => {
-    if (!lightbox.classList.contains("open") || touchStartX === null) return;
-    const touchEndX = event.changedTouches[0].clientX;
-    const deltaX = touchEndX - touchStartX;
-    touchStartX = null;
-
-    if (Math.abs(deltaX) > 45) {
-        if (deltaX > 0) {
-            showLightboxAt(currentLightboxIndex - 1);
-        } else {
-            showLightboxAt(currentLightboxIndex + 1);
+        if (current.galleryId) {
+            const card = galleryGrid.querySelector(`.gallery-item[data-gallery-id="${current.galleryId}"] .gallery-item-caption`);
+            if (card) card.textContent = trimmed;
+            savedGallery = savedGallery.map((g) => (g.id === current.galleryId ? { ...g, alt: trimmed } : g));
+            safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
+            const match = savedGallery.find((g) => g.id === current.galleryId);
+            if (match && match.src) {
+                await upsertCloudMediaRecord(`gallery-${current.galleryId}`, { url: match.src, alt: trimmed });
+            }
         }
-    }
-}, { passive: true });
+    });
+}
+
+if (lightboxDownload) {
+    lightboxDownload.addEventListener("click", () => {
+        const current = lightboxItems[lightboxIndex];
+        if (!current || !current.src) return;
+        const link = document.createElement("a");
+        link.href = current.src;
+        link.download = `${(current.alt || "photo").replace(/[^a-zA-Z0-9._-]+/g, "_")}.jpg`;
+        link.click();
+    });
+}
+
+if (lightboxDelete) {
+    lightboxDelete.addEventListener("click", async () => {
+        const current = lightboxItems[lightboxIndex];
+        if (!current) return;
+        if (current.galleryId) {
+            if (!confirm("Delete this photo from the gallery across devices?")) return;
+            await deleteGalleryItemById(current.galleryId);
+        } else if (current.coupleUploadId && current.coupleImgId) {
+            if (!confirm("Delete this uploaded photo? (Original photo stays intact.)")) return;
+            await deleteCoupleUploadedPhoto(current.coupleImgId, current.coupleUploadId);
+        } else {
+            return;
+        }
+        lightboxItems = collectLightboxItems();
+        if (lightboxItems.length === 0) {
+            closeLightbox();
+        } else {
+            showLightboxAt(lightboxIndex);
+        }
+    });
+}
 
 document.addEventListener("keydown", (event) => {
-    if (!lightbox.classList.contains("open")) return;
+    if (!lightbox || !lightbox.classList.contains("open")) return;
     if (event.key === "Escape") closeLightbox();
-    if (event.key === "ArrowLeft") showLightboxAt(currentLightboxIndex - 1);
-    if (event.key === "ArrowRight") showLightboxAt(currentLightboxIndex + 1);
-});
-
-// 9. Persistent Background Music Toggle (with IndexedDB, Track Title, Volume Control & cloud)
-const musicToggleBtn = document.getElementById("music-toggle-btn");
-const bgMusicInput = document.getElementById("bg-music-input");
-const bgMusicAudio = document.getElementById("bg-music-audio");
-const musicTrackTitle = document.getElementById("music-track-title");
-const musicVolumeSlider = document.getElementById("music-volume-slider");
-
-let bgMusicUrl = null;
-bgMusicAudio.volume = parseFloat(musicVolumeSlider.value);
-
-async function loadSavedBgMusic() {
-    const blob = await getMediaBlob("bg-music-2027");
-    const meta = JSON.parse(localStorage.getItem(STORAGE_KEYS.musicMeta)) || {};
-    if (blob) {
-        bgMusicUrl = URL.createObjectURL(blob);
-        bgMusicAudio.src = bgMusicUrl;
-        if (meta.trackName) {
-            musicTrackTitle.textContent = meta.trackName;
-            musicTrackTitle.hidden = false;
-        }
-    }
-}
-loadSavedBgMusic();
-
-musicVolumeSlider.addEventListener("input", () => {
-    bgMusicAudio.volume = parseFloat(musicVolumeSlider.value);
-});
-
-bgMusicInput.addEventListener("change", async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    if (bgMusicUrl && bgMusicUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(bgMusicUrl);
-    }
-    const trackName = file.name.replace(/\.[^.]+$/, "");
-    localStorage.setItem(STORAGE_KEYS.musicMeta, JSON.stringify({ trackName }));
-    await saveMediaBlob("bg-music-2027", file);
-
-    bgMusicUrl = URL.createObjectURL(file);
-    bgMusicAudio.src = bgMusicUrl;
-
-    musicTrackTitle.textContent = trackName;
-    musicTrackTitle.hidden = false;
-
-    bgMusicAudio.play().then(() => {
-        musicToggleBtn.textContent = "Pause Music";
-    }).catch(() => {
-        musicToggleBtn.textContent = "Play Music";
-    });
-
-    const cloudUrl = await uploadFileToCloud("bg-music", file);
-    if (cloudUrl) {
-        await upsertCloudMediaRecord("bg-music", { url: cloudUrl, track_name: trackName });
-    }
-});
-
-musicToggleBtn.addEventListener("click", () => {
-    if (!bgMusicAudio.src) {
-        bgMusicInput.click();
-        return;
-    }
-
-    if (bgMusicAudio.paused) {
-        bgMusicAudio.play();
-        musicToggleBtn.textContent = "Pause Music";
-    } else {
-        bgMusicAudio.pause();
-        musicToggleBtn.textContent = "Play Music";
-    }
+    if (event.key === "ArrowLeft") showLightboxAt(lightboxIndex - 1);
+    if (event.key === "ArrowRight") showLightboxAt(lightboxIndex + 1);
 });
 
 loadCloudWishesAndMedia();
