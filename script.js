@@ -942,6 +942,9 @@ async function loadCloudWishesAndMedia() {
                     musicTrackTitle.textContent = rec.track_name;
                     musicTrackTitle.hidden = false;
                 }
+                if (typeof syncMusicDeleteButtonState === "function") {
+                    syncMusicDeleteButtonState();
+                }
             }
         } else if (rec.slot.startsWith("gallery-")) {
             const itemId = rec.slot.replace(/^gallery-/, "");
@@ -983,6 +986,7 @@ async function loadCloudWishesAndMedia() {
     }
     if (coupleChanged) {
         safeSetLocalStorage(STORAGE_KEYS.photos, savedCouplePhotos);
+        ["img-couple-1", "img-couple-2"].forEach(syncCoupleDeleteButtonState);
     }
 }
 
