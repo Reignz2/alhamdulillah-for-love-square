@@ -23,12 +23,17 @@ function isCloudSyncEnabled() {
 }
 
 function cloudHeaders(extra = {}) {
-    return {
+    const headers = {
         apikey: CLOUD_SYNC_CONFIG.apiKey,
-        Authorization: `Bearer ${CLOUD_SYNC_CONFIG.apiKey}`,
         ...extra,
     };
+    if (CLOUD_SYNC_CONFIG.apiKey && !CLOUD_SYNC_CONFIG.apiKey.startsWith("sb_publishable_")) {
+        headers.Authorization = `Bearer ${CLOUD_SYNC_CONFIG.apiKey}`;
+    }
+    return headers;
 }
+
+
 
 function extractStoragePathFromUrl(publicUrl) {
     if (!publicUrl || !CLOUD_SYNC_CONFIG.url) return null;
