@@ -12,7 +12,7 @@ const STORAGE_KEYS = {
 // Cross-Phone Cloud Sync (Supabase REST + Public Storage Bucket)
 const CLOUD_SYNC_CONFIG = {
     url: "https://rlyldzxqrvlmimaliyrj.supabase.co",
-    apiKey: "sb_publishable_iMYOFQ2dpJIr1ZL1bIhT4Q_Tq78YwS_",
+    apiKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJseWxkenhxcnZsbWltYWxpeXJqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDcwOTQsImV4cCI6MjExMzQ4MzA5NH0.0NHwP-ngPfXg25RSmC-Se0wAowwrvKfXkcNplCT7vcg",
     bucket: "love-square-media",
     wishesTable: "wishes",
     mediaTable: "shared_media",
