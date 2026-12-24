@@ -196,6 +196,71 @@
         <button id="lightbox-next" class="lightbox-nav lightbox-next" type="button" aria-label="Next photo">&#8250;</button>
     </div>
 
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            collection,
+            addDoc,
+            deleteDoc,
+            onSnapshot,
+            query,
+            orderBy
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDfq6Cw-qxPHQOTWE37eQNrClWnckOiPII",
+            authDomain: "alhamdulillah-for-love-square.firebaseapp.com",
+            projectId: "alhamdulillah-for-love-square",
+            storageBucket: "alhamdulillah-for-love-square.firebasestorage.app",
+            messagingSenderId: "723787481669",
+            appId: "1:723787481669:web:867cb95ca581c99000192c",
+            measurementId: "G-7MPGXRX153"
+        };
+
+        const cloudinaryConfig = {
+            cloudName: "mhxdbnzc",
+            uploadPreset: "love_square_unsigned"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        window.LoveSquareCloud = {
+            db,
+            firestore: {
+                doc,
+                getDoc,
+                setDoc,
+                collection,
+                addDoc,
+                deleteDoc,
+                onSnapshot,
+                query,
+                orderBy
+            },
+            cloudinary: cloudinaryConfig,
+            async uploadToCloudinary(fileOrBlob, resourceType = "auto") {
+                const formData = new FormData();
+                formData.append("file", fileOrBlob);
+                formData.append("upload_preset", cloudinaryConfig.uploadPreset);
+
+                const endpoint = `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/${resourceType}/upload`;
+                const response = await fetch(endpoint, {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+                if (!response.ok || !data.secure_url) {
+                    throw new Error(data.error?.message || "Cloudinary upload failed.");
+                }
+                return data.secure_url;
+            }
+        };
+    </script>
     <script src="script.js"></script>
 </body>
 </html>
