@@ -187,6 +187,65 @@ function safeSetLocalStorage(key, value) {
     }
 }
 
+// Audio coordination: keep songs and voice notes/preview mutually exclusive
+let isSwitchingAudio = false;
+
+function pauseAllAudioExcept(exceptEl) {
+    if (isSwitchingAudio) return;
+    isSwitchingAudio = true;
+    try {
+        const allAudios = document.querySelectorAll("audio");
+        allAudios.forEach((audioEl) => {
+            if (audioEl !== exceptEl && !audioEl.paused) {
+                audioEl.pause();
+            }
+        });
+    } finally {
+        isSwitchingAudio = false;
+    }
+}
+
+function snapshotAudioStates(containerEl, attrName) {
+    const map = new Map();
+    if (!containerEl) return map;
+    containerEl.querySelectorAll(`audio[${attrName}]`).forEach((audioEl) => {
+        const id = audioEl.getAttribute(attrName);
+        if (!id) return;
+        map.set(id, {
+            currentTime: Number.isFinite(audioEl.currentTime) ? audioEl.currentTime : 0,
+            wasPlaying: !audioEl.paused && !audioEl.ended,
+            playbackRate: audioEl.playbackRate || 1,
+        });
+    });
+    return map;
+}
+
+function restoreAudioState(audioEl, state, autoPlayAllowed = true) {
+    if (!state) return;
+    audioEl.playbackRate = state.playbackRate || 1;
+    const applySeekAndPlay = () => {
+        if (state.currentTime > 0 && Math.abs((audioEl.currentTime || 0) - state.currentTime) > 0.25) {
+            try {
+                audioEl.currentTime = state.currentTime;
+            } catch (err) {}
+        }
+        if (state.wasPlaying && autoPlayAllowed) {
+            pauseAllAudioExcept(audioEl);
+            audioEl.play().catch(() => {});
+        }
+    };
+    if (audioEl.readyState >= 1) {
+        applySeekAndPlay();
+    } else {
+        audioEl.addEventListener("loadedmetadata", applySeekAndPlay, { once: true });
+    }
+}
+
+function hasAnyPlayingAudio(containerEl) {
+    if (!containerEl) return false;
+    return Array.from(containerEl.querySelectorAll("audio")).some((el) => !el.paused && !el.ended);
+}
+
 // 0. Theme Presets, Reset Defaults & Arabic/English Bilingual Toggle
 const themeButtons = document.querySelectorAll(".theme-btn");
 const langToggleBtn = document.getElementById("lang-toggle-btn");
@@ -382,7 +441,7 @@ async function loadSavedCouplePhotos() {
     for (const imgId of ["img-couple-1", "img-couple-2"]) {
         const imgEl = document.getElementById(imgId);
         const defaultSrc = imgEl ? imgEl.getAttribute("src") : "";
-        if (defaultSrc) imgEl.src = defaultSrc;
+        if (defaultSrc && imgEl.src !== defaultSrc) imgEl.src = defaultSrc;
         const entries = Array.isArray(savedCouplePhotos[imgId]) ? savedCouplePhotos[imgId] : [];
         for (const entry of entries) {
             if (entry.dbKey) {
@@ -447,6 +506,10 @@ let audioChunks = [];
 let recordSeconds = 0;
 let recordInterval = null;
 
+audioPlayer.addEventListener("play", () => {
+    pauseAllAudioExcept(audioPlayer);
+});
+
 function setAudioStatus(message) {
     if (!audioDescEl) return;
     if (message) {
@@ -481,8 +544,10 @@ function voiceNotesCloudPayload() {
     }));
 }
 
-async function renderVoiceNotes() {
+async function renderVoiceNotes(options = {}) {
     if (!voiceNotesList) return;
+    const prevStates = snapshotAudioStates(voiceNotesList, "data-voice-id");
+    const allowAutoPlay = options.allowAutoPlay !== false;
     voiceNotesList.innerHTML = "";
 
     for (const item of savedVoiceNotes) {
@@ -514,7 +579,9 @@ async function renderVoiceNotes() {
         player.controls = true;
         player.preload = "metadata";
         player.src = src;
+        player.setAttribute("data-voice-id", item.id);
         player.playbackRate = isFastSpeed ? 1.25 : 1.0;
+        player.addEventListener("play", () => pauseAllAudioExcept(player));
 
         const actions = document.createElement("div");
         actions.className = "voice-note-actions";
@@ -551,6 +618,9 @@ async function renderVoiceNotes() {
         card.appendChild(player);
         card.appendChild(actions);
         voiceNotesList.appendChild(card);
+
+        const prev = prevStates.get(item.id);
+        if (prev) restoreAudioState(player, prev, allowAutoPlay);
     }
 }
 
@@ -570,6 +640,7 @@ async function addVoiceNoteEntry(fileOrBlob, fileName, speaker) {
 
     await saveMediaBlob(dbKey, fileOrBlob);
     const localUrl = URL.createObjectURL(fileOrBlob);
+    pauseAllAudioExcept(audioPlayer);
     audioPlayer.src = localUrl;
     audioPlayer.playbackRate = isFastSpeed ? 1.25 : 1.0;
     currentAudioDownloadName = fileName;
@@ -669,6 +740,7 @@ recordBtn.addEventListener("click", async () => {
         return;
     }
     try {
+        pauseAllAudioExcept(null);
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const preferredMime = getSupportedAudioMimeType();
         mediaRecorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
@@ -745,8 +817,10 @@ function songsCloudPayload() {
     }));
 }
 
-async function renderSongsList() {
+async function renderSongsList(options = {}) {
     if (!songsListEl) return;
+    const prevStates = snapshotAudioStates(songsListEl, "data-song-id");
+    const allowAutoPlay = options.allowAutoPlay !== false;
     songsListEl.innerHTML = "";
 
     for (const song of savedSongs) {
@@ -778,6 +852,8 @@ async function renderSongsList() {
         player.controls = true;
         player.preload = "metadata";
         player.src = src;
+        player.setAttribute("data-song-id", song.id);
+        player.addEventListener("play", () => pauseAllAudioExcept(player));
 
         const actions = document.createElement("div");
         actions.className = "voice-note-actions";
@@ -800,6 +876,9 @@ async function renderSongsList() {
         row.appendChild(player);
         row.appendChild(actions);
         songsListEl.appendChild(row);
+
+        const prev = prevStates.get(song.id);
+        if (prev) restoreAudioState(player, prev, allowAutoPlay);
     }
 }
 
@@ -1146,9 +1225,15 @@ async function applyRemoteSharedState(remote) {
             if (!seen.has(local.id) && !local.url) merged.push(local);
         }
         merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        const prevSignature = savedVoiceNotes.map((v) => `${v.id}:${v.url || ""}`).join("|");
+        const nextSignature = merged.map((v) => `${v.id}:${v.url || ""}`).join("|");
         savedVoiceNotes = merged;
         saveVoiceNotesLocal();
-        await renderVoiceNotes();
+        if (prevSignature !== nextSignature) {
+            const songPlaying = hasAnyPlayingAudio(songsListEl);
+            await renderVoiceNotes({ allowAutoPlay: !songPlaying });
+        }
     }
 
     if (Array.isArray(remote.songs)) {
@@ -1174,9 +1259,15 @@ async function applyRemoteSharedState(remote) {
             if (!seen.has(local.id) && !local.url) merged.push(local);
         }
         merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        const prevSignature = savedSongs.map((s) => `${s.id}:${s.url || ""}`).join("|");
+        const nextSignature = merged.map((s) => `${s.id}:${s.url || ""}`).join("|");
         savedSongs = merged;
         saveSongsLocal();
-        await renderSongsList();
+        if (prevSignature !== nextSignature) {
+            const voicePlaying = hasAnyPlayingAudio(voiceNotesList) || (!audioPlayer.paused && !audioPlayer.ended);
+            await renderSongsList({ allowAutoPlay: !voicePlaying });
+        }
     }
 
     if (Array.isArray(remote.gallery)) {
