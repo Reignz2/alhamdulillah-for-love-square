@@ -3,28 +3,23 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>H.A.S.I LEGACY — 2026 Gratitude & 2027 Wishes</title>
+    <title>H.A.S.I LEGACY - Happy New Year 2027</title>
     <link rel="stylesheet" href="styles.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
 </head>
-<body data-theme="emerald">
+<body>
     <canvas id="confetti-canvas"></canvas>
-
     <header class="hero">
         <div class="toolbar-top">
-            <div class="theme-switcher" aria-label="Color theme presets">
-                <button type="button" class="theme-btn active" data-theme="emerald" title="Royal Emerald & Gold">Emerald</button>
-                <button type="button" class="theme-btn" data-theme="midnight" title="Midnight Mosque">Midnight</button>
-                <button type="button" class="theme-btn" data-theme="sand" title="Desert Sand">Sand</button>
+            <div class="theme-switcher" role="group" aria-label="Color theme presets">
+                <button type="button" class="theme-btn active" data-theme="emerald">Emerald &amp; Gold</button>
+                <button type="button" class="theme-btn" data-theme="midnight">Midnight &amp; Pearl</button>
+                <button type="button" class="theme-btn" data-theme="sand">Warm Sand</button>
             </div>
             <div class="toolbar-right">
                 <button type="button" id="lang-toggle-btn" class="lang-toggle-btn">عربي / English</button>
                 <button type="button" id="reset-defaults-btn" class="lang-toggle-btn" title="Reset saved data to defaults">Reset Defaults</button>
             </div>
         </div>
-
         <div class="brand-lockup">
             <img src="images/hasi.jpeg" alt="H.A.S.I Legacy logo" class="brand-logo" />
             <div class="brand-meta">
@@ -32,199 +27,269 @@
                 <span class="brand-members">Hamza, Asma, Swabrah, Isma Legacy</span>
             </div>
         </div>
-
-        <p class="bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</p>
+        <p class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
         <h1 id="hero-title">Alhamdulillah for 2026 &amp; Happy New Year 2027!</h1>
         <p id="hero-subtitle" class="subtitle">
             Thanking Allah (SWT) for enabling us to complete 2026 together with Love, Faith, and friendship.
-            Here's to another blessed year for <strong>H.A.S.I LEGACY</strong> (Hamza, Asma, Swabrah, Isma Legacy) —
-            <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.
+            Here's to another blessed year for <strong>H.A.S.I LEGACY</strong> (Hamza, Asma, Swabrah, Isma Legacy) — <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.
         </p>
-
-        <div class="countdown-card" aria-live="polite">
-            <div class="countdown-heading">Countdown to 2027</div>
-            <div class="countdown-grid">
-                <div class="countdown-unit">
-                    <span id="cd-months">0</span>
-                    <small class="countdown-label" data-en="Months" data-ar="أشهر">Months</small>
-                </div>
-                <div class="countdown-unit">
-                    <span id="cd-weeks">0</span>
-                    <small class="countdown-label" data-en="Weeks" data-ar="أسابيع">Weeks</small>
-                </div>
-                <div class="countdown-unit">
-                    <span id="cd-days">0</span>
-                    <small class="countdown-label" data-en="Days" data-ar="أيام">Days</small>
-                </div>
-                <div class="countdown-unit">
-                    <span id="cd-hours">00</span>
-                    <small class="countdown-label" data-en="Hours" data-ar="ساعات">Hours</small>
-                </div>
-                <div class="countdown-unit">
-                    <span id="cd-minutes">00</span>
-                    <small class="countdown-label" data-en="Minutes" data-ar="دقائق">Minutes</small>
-                </div>
-                <div class="countdown-unit">
-                    <span id="cd-seconds">00</span>
-                    <small class="countdown-label" data-en="Seconds" data-ar="ثوانٍ">Seconds</small>
-                </div>
+        <div id="countdown" class="countdown-grid">
+            <div class="countdown-box">
+                <span id="cd-months" class="countdown-num">0</span>
+                <span class="countdown-label" data-en="Months" data-ar="أشهر">Months</span>
             </div>
-            <div id="milestone-banner" class="milestone-banner" hidden>
-                🎉 Happy New Year 2027! May Allah bless H.A.S.I LEGACY with peace and barakah.
+            <div class="countdown-box">
+                <span id="cd-weeks" class="countdown-num">0</span>
+                <span class="countdown-label" data-en="Weeks" data-ar="أسابيع">Weeks</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-days" class="countdown-num">0</span>
+                <span class="countdown-label" data-en="Days" data-ar="أيام">Days</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-hours" class="countdown-num">00</span>
+                <span class="countdown-label" data-en="Hours" data-ar="ساعات">Hours</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-minutes" class="countdown-num">00</span>
+                <span class="countdown-label" data-en="Minutes" data-ar="دقائق">Minutes</span>
+            </div>
+            <div class="countdown-box">
+                <span id="cd-seconds" class="countdown-num">00</span>
+                <span class="countdown-label" data-en="Seconds" data-ar="ثوانٍ">Seconds</span>
             </div>
         </div>
-
-        <button id="celebrate-btn" class="btn-gold">Celebrate 2027 ✨</button>
+        <div id="milestone-banner" class="milestone-banner" hidden>
+            Alhamdulillah—Welcome to 2027! May Allah bless H.A.S.I LEGACY (Hamza, Asma, Swabrah, Isma Legacy) with peace, joy, and barakah. Ameen.
+        </div>
+        <button id="celebrate-btn" class="btn-gold">Say Ameen &amp; Celebrate</button>
     </header>
-
     <main class="container">
-        <section class="couples-section">
-            <div class="couple-card">
-                <div class="couple-badge">إسماء و صابرة</div>
+
+        <!--Relationship Tribute Cards-->
+        <section class="couples-grid">
+            <div class="card">
                 <div class="photo-frame">
-                    <img id="img-couple-1" src="images/couple1.jpg" alt="Isma and Swabrah" />
+                    <img id="img-couple-1" src="images/is.jpg" alt="إسماء و صابرة — Swabrah & Isma" />
                 </div>
-                <h2 contenteditable="true" id="tribute-1">To Isma &amp; Swabrah</h2>
-                <p class="couple-message">
+                <h2>إسماء و صابرة</h2>
+                <p id="tribute-1" contenteditable="true" class="tribute-text">
                     May Allah bless your Relationship with endless Sakinah, Barakah, and Joy in 2027.
                 </p>
-                <div class="couple-actions">
-                    <label class="upload-btn">
+                <div class="photo-actions">
+                    <label class="btn-outline">
                         Upload Photo
-                        <input type="file" accept="image/*" onchange="previewImage(event, 'img-couple-1')" hidden />
+                        <input type="file" accept="image/*" hidden onchange="previewImage(event, 'img-couple-1')" />
                     </label>
-                    <button type="button" id="delete-couple-1-btn" class="btn-outline btn-danger-outline" disabled>
-                        Remove Uploaded
-                    </button>
+                    <button type="button" id="delete-couple-1-btn" class="btn-outline btn-danger-outline" disabled title="Only uploaded photos can be deleted">Remove Uploaded</button>
                 </div>
             </div>
-
-            <div class="couple-card">
-                <div class="couple-badge">حمزة و أسماء</div>
+            <div class="card">
                 <div class="photo-frame">
-                    <img id="img-couple-2" src="images/couple2.jpg" alt="Hamza and Asma" />
+                    <img id="img-couple-2" src="images/ha.jpg" alt="حمزة و أسماء — Hamza & Asma" />
                 </div>
-                <h2 contenteditable="true" id="tribute-2">To Hamza &amp; Asma</h2>
-                <p class="couple-message">
+                <h2>حمزة و أسماء</h2>
+                <p id="tribute-2" contenteditable="true" class="tribute-text">
                     May Allah shower your bond with Mercy, Good Health, and abundant Rizq in 2027.
                 </p>
-                <div class="couple-actions">
-                    <label class="upload-btn">
+                <div class="photo-actions">
+                    <label class="btn-outline">
                         Upload Photo
-                        <input type="file" accept="image/*" onchange="previewImage(event, 'img-couple-2')" hidden />
+                        <input type="file" accept="image/*" hidden onchange="previewImage(event, 'img-couple-2')" />
                     </label>
-                    <button type="button" id="delete-couple-2-btn" class="btn-outline btn-danger-outline" disabled>
-                        Remove Uploaded
-                    </button>
+                    <button type="button" id="delete-couple-2-btn" class="btn-outline btn-danger-outline" disabled title="Only uploaded photos can be deleted">Remove Uploaded</button>
                 </div>
             </div>
         </section>
 
-        <section class="audio-section">
+        <!--Audio Message Section-->
+        <section class="card audio-section">
             <h2 id="audio-heading">Special Audio Messages</h2>
             <p id="audio-desc">Include your name, then upload or record a voice note.</p>
-
-            <div class="speaker-row">
-                <input type="text" id="voice-speaker-input" placeholder="Your name (e.g., Hamza, Asma)" maxlength="50" />
+            <div class="audio-meta-inputs">
+                <input type="text" id="voice-speaker-input" class="gallery-caption-input" placeholder="Your name (e.g., Hamza, Asma, Swabrah, Isma)" />
             </div>
-
             <div class="audio-controls">
-                <label class="upload-btn">
+                <label class="btn-outline">
                     Upload Voice Note
-                    <input type="file" id="audio-upload" accept="audio/*" hidden />
+                    <input type="file" accept="audio/*" hidden id="audio-upload" />
                 </label>
-                <button id="record-btn" class="btn-gold" type="button">Start Recording</button>
+                <button id="record-btn" class="btn-gold">Start Recording</button>
                 <span id="record-timer" class="record-timer">00:00</span>
-                <button id="speed-toggle-btn" class="btn-outline" type="button">Speed: 1x</button>
+                <button id="speed-toggle-btn" class="btn-outline" type="button" title="Toggle playback speed">Speed: 1x</button>
                 <button id="download-audio-btn" class="btn-outline" type="button">Download Latest</button>
                 <button id="reset-audio-btn" class="btn-outline btn-danger-outline" type="button">Clear All Audios</button>
             </div>
             <audio id="audio-player" controls></audio>
-            <div id="voice-notes-list" class="voice-notes-list" aria-live="polite"></div>
+            <div id="voice-notes-list" class="voice-notes-list"></div>
         </section>
 
-        <section class="audio-section songs-section">
-            <h2 id="songs-heading">Shared Songs Library</h2>
-            <p id="songs-desc">Include your name, then upload a song.</p>
-            <div class="speaker-row">
-                <input type="text" id="song-uploader-input" placeholder="Your name (e.g., Hamza, Asma)" maxlength="50" />
-                <label class="upload-btn">
+        <!--Shared Songs Library-->
+        <section class="card audio-section">
+            <h2>Shared Songs Library</h2>
+            <p>Include your name, then upload a song.</p>
+            <div class="audio-meta-inputs">
+                <input type="text" id="song-uploader-input" class="gallery-caption-input" placeholder="Your name (e.g., Hamza, Asma, Swabrah, Isma)" />
+                <label class="btn-gold">
                     + Upload Song
-                    <input type="file" id="song-upload-input" accept="audio/*" hidden />
+                    <input type="file" accept="audio/*" hidden id="song-upload-input" />
                 </label>
             </div>
-            <div id="songs-list" class="voice-notes-list" aria-live="polite"></div>
+            <div id="songs-list" class="voice-notes-list"></div>
         </section>
 
-        <section class="gallery-section">
+        <!--2026 Memories Gallery-->
+        <section class="card gallery-section">
             <h2 id="gallery-heading">Our 2026 Memories</h2>
             <div class="gallery-controls">
-                <input type="text" id="gallery-caption-input" placeholder="Optional caption for added photos..." maxlength="80" />
-                <label class="upload-btn">
+                <input type="text" id="gallery-caption-input" class="gallery-caption-input" placeholder="Optional caption for added photos (e.g., Weekend hangout)" />
+                <label class="btn-outline">
                     Add Photos to Gallery
-                    <input type="file" id="gallery-upload" accept="image/*" multiple hidden />
+                    <input type="file" accept="image/*" multiple hidden id="gallery-upload" />
                 </label>
                 <button id="clear-gallery-btn" class="btn-outline btn-danger-outline" type="button">Clear Gallery</button>
             </div>
             <div id="gallery-grid" class="gallery-grid"></div>
         </section>
 
-        <section class="wishes-section">
+        <!--Personal Wishes & Notes Wall-->
+        <section class="card wishes-section">
             <h2 id="wishes-heading">2026 Gratitude &amp; 2027 Wishes Wall</h2>
             <p id="wishes-desc">Leave a short reflection on what you are grateful to Allah for in 2026 or a wish for 2027.</p>
-
             <div class="prompt-chips" id="prompt-chips">
-                <button type="button" class="prompt-chip" data-prompt="Alhamdulillah for health and protection in 2026.">Gratitude for health</button>
-                <button type="button" class="prompt-chip" data-prompt="May 2027 bring barakah, peace, and success to our couples.">Du'a for barakah</button>
-                <button type="button" class="prompt-chip" data-prompt="Grateful for the laughs, travel, and brotherhood/sisterhood of 2026.">Favorite memory</button>
+                <button type="button" class="prompt-chip" data-prompt="Alhamdulillah for every blessing in 2026. May 2027 bring even more peace, growth, and barakah to H.A.S.I LEGACY.">+ Gratitude</button>
+                <button type="button" class="prompt-chip" data-prompt="May Allah protect Hamza, Asma, Swabrah, and Isma in 2027, strengthen our legacy, and grant us success in dunya and akhirah.">+ Du'a for All</button>
+                <button type="button" class="prompt-chip" data-prompt="Thank you Allah for good health, laughter, and loyal companionship throughout 2026. Ameen for a brighter 2027.">+ Good Health</button>
             </div>
-
             <div class="wish-form">
-                <input type="text" id="wish-name" placeholder="Your name (e.g., Hamza, Asma, Swabrah, Isma)" maxlength="40" />
-                <textarea id="wish-text" placeholder="Write your 2026 gratitude or 2027 wish..." rows="3" maxlength="300"></textarea>
-                <button id="add-wish-btn" class="btn-gold" type="button">Post to Wall</button>
+                <input type="text" id="wish-name" placeholder="Your name (e.g., Hamza, Asma, Swabrah, Isma)" />
+                <textarea id="wish-text" rows="5" placeholder="Write your gratitude note or 2027 du'a..."></textarea>
+                <button id="add-wish-btn" class="btn-gold">Post Note</button>
             </div>
-
-            <div class="wall-actions">
-                <button id="copy-wishes-btn" class="btn-outline" type="button">Copy All Notes</button>
-                <button id="download-wishes-btn" class="btn-outline" type="button">Download Notes (.txt)</button>
+            <div class="wish-actions">
+                <button id="copy-wishes-btn" class="btn-outline" type="button">Copy Notes</button>
+                <button id="download-wishes-btn" class="btn-outline" type="button">Download Notes</button>
                 <button id="export-backup-btn" class="btn-outline" type="button">Export Backup (.json)</button>
-                <label class="btn-outline upload-inline">
+                <label class="btn-outline" title="Restore saved tributes, gallery, and notes from a backup JSON file">
                     Import Backup
-                    <input type="file" id="import-backup-input" accept="application/json" hidden />
+                    <input type="file" id="import-backup-input" accept=".json,application/json" hidden />
                 </label>
-                <button id="clear-wishes-btn" class="btn-outline btn-danger-outline" type="button">Clear Wall</button>
+                <button id="clear-wishes-btn" class="btn-outline btn-danger-outline" type="button">Clear All Notes</button>
             </div>
-
             <div id="wishes-list" class="wishes-list"></div>
+        </section>
+
+        <!--Closing Du'a-->
+        <section class="card dua-card">
+            <h2 id="dua-heading">Closing Du'a</h2>
+            <p id="dua-text">
+                O Allah, thank you for carrying us through 2026. Grant H.A.S.I LEGACY — Hamza, Asma, Swabrah, and Isma —
+                steadfast Faith, Good Health, Strong Brotherhood and Sisterhood, and success in this life and the Hereafter. Ameen.
+            </p>
         </section>
     </main>
 
-    <div id="lightbox" class="lightbox" aria-hidden="true">
-        <button id="lightbox-close" class="lightbox-close" aria-label="Close photo preview">&times;</button>
-        <button id="lightbox-prev" class="lightbox-nav lightbox-prev" aria-label="Previous photo">&#10094;</button>
-        <img id="lightbox-img" src="" alt="Expanded memory" />
-        <button id="lightbox-next" class="lightbox-nav lightbox-next" aria-label="Next photo">&#10095;</button>
-        <div class="lightbox-toolbar">
-            <p id="lightbox-caption" class="lightbox-caption"></p>
-            <div class="lightbox-actions">
-                <button type="button" id="lightbox-edit-caption" class="btn-outline">Edit Caption</button>
-                <button type="button" id="lightbox-download" class="btn-outline">Download</button>
-                <button type="button" id="lightbox-delete" class="btn-outline btn-danger-outline">Delete Photo</button>
-            </div>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <span class="footer-handle">@HR</span>
+            <span class="footer-sep">•</span>
+            <span>Crafted with care for <strong>H.A.S.I LEGACY</strong> (Hamza, Asma, Swabrah, Isma Legacy)</span>
+            <span class="footer-sep">•</span>
+            <span>2026 → 2027</span>
         </div>
-    </div>
-
-    <footer class="footer">
-        <h3 id="dua-heading">Closing Du'a</h3>
-        <p id="dua-text">
-            O Allah, thank you for carrying us through 2026. Grant H.A.S.I LEGACY — Hamza, Asma, Swabrah, and Isma —
-            steadfast Faith, Good Health, Strong Brotherhood and Sisterhood, and success in this life and the Hereafter. Ameen.
-        </p>
-        <p class="footer-brand">H.A.S.I LEGACY • Hamza, Asma, Swabrah, Isma Legacy • 2026 → 2027</p>
     </footer>
 
-    <script type="module" src="firebase-config.js"></script>
+    <!--Photo Click Lightbox-->
+    <div id="lightbox" class="lightbox" aria-hidden="true">
+        <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close photo">&times;</button>
+        <button id="lightbox-prev" class="lightbox-nav lightbox-prev" type="button" aria-label="Previous photo">&#8249;</button>
+        <div class="lightbox-stage">
+            <img id="lightbox-img" class="lightbox-img" src="" alt="Enlarged photo preview" />
+            <p id="lightbox-caption" class="lightbox-caption"></p>
+            <div class="lightbox-actions">
+                <button id="lightbox-edit-caption" class="btn-outline lightbox-download" type="button">Edit Caption</button>
+                <button id="lightbox-download" class="btn-outline lightbox-download" type="button">Save Image</button>
+                <button id="lightbox-delete" class="btn-outline btn-danger-outline lightbox-download" type="button">Delete Photo</button>
+            </div>
+            <p id="lightbox-hint" class="lightbox-hint">Use ← / → keys or swipe on mobile • Esc to close</p>
+        </div>
+        <button id="lightbox-next" class="lightbox-nav lightbox-next" type="button" aria-label="Next photo">&#8250;</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            collection,
+            addDoc,
+            deleteDoc,
+            onSnapshot,
+            query,
+            orderBy
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDfq6Cw-qxPHQOTWE37eQNrClWnckOiPII",
+            authDomain: "alhamdulillah-for-love-square.firebaseapp.com",
+            projectId: "alhamdulillah-for-love-square",
+            storageBucket: "alhamdulillah-for-love-square.firebasestorage.app",
+            messagingSenderId: "723787481669",
+            appId: "1:723787481669:web:867cb95ca581c99000192c",
+            measurementId: "G-7MPGXRX153"
+        };
+
+        const cloudinaryConfig = {
+            cloudName: "mhxdbnzc",
+            uploadPreset: "love_square_unsigned"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        window.LoveSquareCloud = {
+            db,
+            firestore: {
+                doc,
+                getDoc,
+                setDoc,
+                collection,
+                addDoc,
+                deleteDoc,
+                onSnapshot,
+                query,
+                orderBy
+            },
+            cloudinary: cloudinaryConfig,
+            async uploadToCloudinary(fileOrBlob, resourceType = "auto", fileName = "") {
+                const formData = new FormData();
+                if (fileName) {
+                    formData.append("file", fileOrBlob, fileName);
+                } else {
+                    formData.append("file", fileOrBlob);
+                }
+                formData.append("upload_preset", cloudinaryConfig.uploadPreset);
+
+                const endpoint = `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/${resourceType}/upload`;
+                const response = await fetch(endpoint, {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+                if (!response.ok || !data.secure_url) {
+                    throw new Error(data.error?.message || "Cloudinary upload failed.");
+                }
+                if (data.resource_type === "video" && /\.(webm|ogg)$/i.test(data.secure_url)) {
+                    return data.secure_url
+                        .replace("/upload/", "/upload/f_mp3/")
+                        .replace(/\.(webm|ogg)$/i, ".mp3");
+                }
+                return data.secure_url;
+            }
+        };
+    </script>
     <script src="script.js"></script>
 </body>
 </html>
