@@ -187,63 +187,11 @@ function safeSetLocalStorage(key, value) {
     }
 }
 
-// Audio coordination: keep songs and voice notes/preview mutually exclusive
-let isSwitchingAudio = false;
-
-function pauseAllAudioExcept(exceptEl) {
-    if (isSwitchingAudio) return;
-    isSwitchingAudio = true;
-    try {
-        const allAudios = document.querySelectorAll("audio");
-        allAudios.forEach((audioEl) => {
-            if (audioEl !== exceptEl && !audioEl.paused) {
-                audioEl.pause();
-            }
-        });
-    } finally {
-        isSwitchingAudio = false;
-    }
-}
-
-function snapshotAudioStates(containerEl, attrName) {
-    const map = new Map();
-    if (!containerEl) return map;
-    containerEl.querySelectorAll(`audio[${attrName}]`).forEach((audioEl) => {
-        const id = audioEl.getAttribute(attrName);
-        if (!id) return;
-        map.set(id, {
-            currentTime: Number.isFinite(audioEl.currentTime) ? audioEl.currentTime : 0,
-            wasPlaying: !audioEl.paused && !audioEl.ended,
-            playbackRate: audioEl.playbackRate || 1,
-        });
+function pauseContainerAudios(containerEl, exceptEl = null) {
+    if (!containerEl) return;
+    containerEl.querySelectorAll("audio").forEach((el) => {
+        if (el !== exceptEl && !el.paused) el.pause();
     });
-    return map;
-}
-
-function restoreAudioState(audioEl, state, autoPlayAllowed = true) {
-    if (!state) return;
-    audioEl.playbackRate = state.playbackRate || 1;
-    const applySeekAndPlay = () => {
-        if (state.currentTime > 0 && Math.abs((audioEl.currentTime || 0) - state.currentTime) > 0.25) {
-            try {
-                audioEl.currentTime = state.currentTime;
-            } catch (err) {}
-        }
-        if (state.wasPlaying && autoPlayAllowed) {
-            pauseAllAudioExcept(audioEl);
-            audioEl.play().catch(() => {});
-        }
-    };
-    if (audioEl.readyState >= 1) {
-        applySeekAndPlay();
-    } else {
-        audioEl.addEventListener("loadedmetadata", applySeekAndPlay, { once: true });
-    }
-}
-
-function hasAnyPlayingAudio(containerEl) {
-    if (!containerEl) return false;
-    return Array.from(containerEl.querySelectorAll("audio")).some((el) => !el.paused && !el.ended);
 }
 
 // 0. Theme Presets, Reset Defaults & Arabic/English Bilingual Toggle
@@ -506,10 +454,6 @@ let audioChunks = [];
 let recordSeconds = 0;
 let recordInterval = null;
 
-audioPlayer.addEventListener("play", () => {
-    pauseAllAudioExcept(audioPlayer);
-});
-
 function setAudioStatus(message) {
     if (!audioDescEl) return;
     if (message) {
@@ -544,10 +488,8 @@ function voiceNotesCloudPayload() {
     }));
 }
 
-async function renderVoiceNotes(options = {}) {
+async function renderVoiceNotes() {
     if (!voiceNotesList) return;
-    const prevStates = snapshotAudioStates(voiceNotesList, "data-voice-id");
-    const allowAutoPlay = options.allowAutoPlay !== false;
     voiceNotesList.innerHTML = "";
 
     for (const item of savedVoiceNotes) {
@@ -579,9 +521,12 @@ async function renderVoiceNotes(options = {}) {
         player.controls = true;
         player.preload = "metadata";
         player.src = src;
-        player.setAttribute("data-voice-id", item.id);
         player.playbackRate = isFastSpeed ? 1.25 : 1.0;
-        player.addEventListener("play", () => pauseAllAudioExcept(player));
+        player.addEventListener("play", () => {
+            pauseContainerAudios(voiceNotesList, player);
+            pauseContainerAudios(songsListEl);
+            if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+        });
 
         const actions = document.createElement("div");
         actions.className = "voice-note-actions";
@@ -618,11 +563,13 @@ async function renderVoiceNotes(options = {}) {
         card.appendChild(player);
         card.appendChild(actions);
         voiceNotesList.appendChild(card);
-
-        const prev = prevStates.get(item.id);
-        if (prev) restoreAudioState(player, prev, allowAutoPlay);
     }
 }
+
+audioPlayer?.addEventListener("play", () => {
+    pauseContainerAudios(voiceNotesList);
+    pauseContainerAudios(songsListEl);
+});
 
 speedToggleBtn.addEventListener("click", () => {
     isFastSpeed = !isFastSpeed;
@@ -640,7 +587,6 @@ async function addVoiceNoteEntry(fileOrBlob, fileName, speaker) {
 
     await saveMediaBlob(dbKey, fileOrBlob);
     const localUrl = URL.createObjectURL(fileOrBlob);
-    pauseAllAudioExcept(audioPlayer);
     audioPlayer.src = localUrl;
     audioPlayer.playbackRate = isFastSpeed ? 1.25 : 1.0;
     currentAudioDownloadName = fileName;
@@ -740,7 +686,10 @@ recordBtn.addEventListener("click", async () => {
         return;
     }
     try {
-        pauseAllAudioExcept(null);
+        pauseContainerAudios(songsListEl);
+        pauseContainerAudios(voiceNotesList);
+        if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const preferredMime = getSupportedAudioMimeType();
         mediaRecorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
@@ -817,10 +766,8 @@ function songsCloudPayload() {
     }));
 }
 
-async function renderSongsList(options = {}) {
+async function renderSongsList() {
     if (!songsListEl) return;
-    const prevStates = snapshotAudioStates(songsListEl, "data-song-id");
-    const allowAutoPlay = options.allowAutoPlay !== false;
     songsListEl.innerHTML = "";
 
     for (const song of savedSongs) {
@@ -852,8 +799,11 @@ async function renderSongsList(options = {}) {
         player.controls = true;
         player.preload = "metadata";
         player.src = src;
-        player.setAttribute("data-song-id", song.id);
-        player.addEventListener("play", () => pauseAllAudioExcept(player));
+        player.addEventListener("play", () => {
+            pauseContainerAudios(songsListEl, player);
+            pauseContainerAudios(voiceNotesList);
+            if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+        });
 
         const actions = document.createElement("div");
         actions.className = "voice-note-actions";
@@ -876,9 +826,6 @@ async function renderSongsList(options = {}) {
         row.appendChild(player);
         row.appendChild(actions);
         songsListEl.appendChild(row);
-
-        const prev = prevStates.get(song.id);
-        if (prev) restoreAudioState(player, prev, allowAutoPlay);
     }
 }
 
@@ -1226,14 +1173,11 @@ async function applyRemoteSharedState(remote) {
         }
         merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-        const prevSignature = savedVoiceNotes.map((v) => `${v.id}:${v.url || ""}`).join("|");
-        const nextSignature = merged.map((v) => `${v.id}:${v.url || ""}`).join("|");
+        const prevIds = savedVoiceNotes.map((v) => `${v.id}:${v.url || ""}`).join("|");
+        const nextIds = merged.map((v) => `${v.id}:${v.url || ""}`).join("|");
         savedVoiceNotes = merged;
         saveVoiceNotesLocal();
-        if (prevSignature !== nextSignature) {
-            const songPlaying = hasAnyPlayingAudio(songsListEl);
-            await renderVoiceNotes({ allowAutoPlay: !songPlaying });
-        }
+        if (prevIds !== nextIds) await renderVoiceNotes();
     }
 
     if (Array.isArray(remote.songs)) {
@@ -1260,14 +1204,11 @@ async function applyRemoteSharedState(remote) {
         }
         merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-        const prevSignature = savedSongs.map((s) => `${s.id}:${s.url || ""}`).join("|");
-        const nextSignature = merged.map((s) => `${s.id}:${s.url || ""}`).join("|");
+        const prevIds = savedSongs.map((s) => `${s.id}:${s.url || ""}`).join("|");
+        const nextIds = merged.map((s) => `${s.id}:${s.url || ""}`).join("|");
         savedSongs = merged;
         saveSongsLocal();
-        if (prevSignature !== nextSignature) {
-            const voicePlaying = hasAnyPlayingAudio(voiceNotesList) || (!audioPlayer.paused && !audioPlayer.ended);
-            await renderSongsList({ allowAutoPlay: !voicePlaying });
-        }
+        if (prevIds !== nextIds) await renderSongsList();
     }
 
     if (Array.isArray(remote.gallery)) {
