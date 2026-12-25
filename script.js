@@ -1062,6 +1062,11 @@ function toArabicDigits(num) {
     return String(num).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 }
 
+function setTextIfExists(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+}
+
 function updateCountdown() {
     const now = new Date();
     const targetYear = now.getFullYear() + 1;
@@ -1082,14 +1087,14 @@ function updateCountdown() {
                 : `Countdown to ${targetYear}`;
     }
 
-    document.getElementById("cd-months").textContent = months;
-    document.getElementById("cd-weeks").textContent = weeks;
-    document.getElementById("cd-days").textContent = days;
-    document.getElementById("cd-hours").textContent = String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, "0");
-    document.getElementById("cd-minutes").textContent = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
-    document.getElementById("cd-seconds").textContent = String(totalSeconds % 60).padStart(2, "0");
+    setTextIfExists("cd-months", months);
+    setTextIfExists("cd-weeks", weeks);
+    setTextIfExists("cd-days", days);
+    setTextIfExists("cd-hours", String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, "0"));
+    setTextIfExists("cd-minutes", String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0"));
+    setTextIfExists("cd-seconds", String(totalSeconds % 60).padStart(2, "0"));
 
-    if (diffMs <= 0) {
+    if (diffMs <= 0 && milestoneBanner) {
         milestoneBanner.hidden = false;
         if (!milestoneTriggered) {
             milestoneTriggered = true;
@@ -1099,7 +1104,6 @@ function updateCountdown() {
 }
 updateCountdown();
 setInterval(updateCountdown, 1000);
-
 
 // 7. Wishes Wall + Firestore Sync
 const wishNameInput = document.getElementById("wish-name");

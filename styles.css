@@ -60,8 +60,10 @@ body {
 .hero {
     text-align: center;
     padding: 2rem 1.5rem 2.5rem;
-    max-width: 800px;
+    max-width: 820px;
     margin: 0 auto;
+    position: relative;
+    z-index: 2;
 }
 
 .toolbar-top {
@@ -117,12 +119,26 @@ h1 {
     margin-bottom: 1.75rem;
 }
 
+#countdown-heading {
+    color: var(--gold-light);
+    font-size: 1.35rem;
+    margin-bottom: 0.85rem;
+}
+
 .countdown-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0.65rem;
-    max-width: 620px;
+    max-width: 720px;
     margin: 0 auto 1.25rem;
+    position: relative;
+    z-index: 1;
+}
+
+@media (max-width: 680px) {
+    .countdown-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 .countdown-box {
@@ -130,6 +146,7 @@ h1 {
     border: 1px solid rgba(212, 175, 55, 0.45);
     border-radius: 12px;
     padding: 0.65rem 0.4rem;
+    min-width: 0;
 }
 
 .countdown-num {
@@ -153,6 +170,17 @@ h1 {
     margin: 0 auto 1.25rem;
     max-width: 620px;
     font-weight: 600;
+}
+
+#celebrate-btn {
+    position: relative;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.35rem;
+    max-width: 100%;
+    white-space: nowrap;
 }
 
 .container {
