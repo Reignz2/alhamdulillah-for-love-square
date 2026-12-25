@@ -215,7 +215,7 @@ themeButtons.forEach((btn) => {
     });
 });
 
-resetDefaultsBtn.addEventListener("click", async () => {
+resetDefaultsBtn?.addEventListener("click", async () => {
     if (!confirm("Reset saved tributes, uploaded couple photos, gallery, audios, songs, and notes back to defaults?")) return;
     Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
     await clearAllMediaBlobs();
@@ -269,28 +269,42 @@ function applyLanguage(lang, syncCloud = false) {
     const mode = lang === "ar" ? "ar" : "en";
     const t = BILINGUAL_TEXT[mode];
 
-    document.getElementById("hero-title").textContent = t.heroTitle;
-    document.getElementById("hero-subtitle").innerHTML = t.heroSubtitleHtml;
-    document.getElementById("audio-heading").textContent = t.audioHeading;
-    document.getElementById("audio-desc").textContent = t.audioDesc;
-    document.getElementById("gallery-heading").textContent = t.galleryHeading;
-    document.getElementById("wishes-heading").textContent = t.wishesHeading;
-    document.getElementById("wishes-desc").textContent = t.wishesDesc;
-    document.getElementById("dua-heading").textContent = t.duaHeading;
-    document.getElementById("dua-text").textContent = t.duaText;
+    document.documentElement.lang = mode;
+    document.documentElement.dir = mode === "ar" ? "rtl" : "ltr";
+
+    const setElText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+    const setElHtml = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = val;
+    };
+
+    setElText("hero-title", t.heroTitle);
+    setElHtml("hero-subtitle", t.heroSubtitleHtml);
+    setElText("audio-heading", t.audioHeading);
+    setElText("audio-desc", t.audioDesc);
+    setElText("gallery-heading", t.galleryHeading);
+    setElText("wishes-heading", t.wishesHeading);
+    setElText("wishes-desc", t.wishesDesc);
+    setElText("dua-heading", t.duaHeading);
+    setElText("dua-text", t.duaText);
 
     document.querySelectorAll(".countdown-label").forEach((label) => {
         const val = label.getAttribute(mode === "ar" ? "data-ar" : "data-en");
         if (val) label.textContent = val;
     });
 
-    langToggleBtn.textContent = mode === "ar" ? "English / عربي" : "عربي / English";
-        updateCountdown();
+    if (langToggleBtn) {
+        langToggleBtn.textContent = mode === "ar" ? "English / عربي" : "عربي / English";
+    }
     localStorage.setItem(STORAGE_KEYS.lang, mode);
+    if (typeof updateCountdown === "function") updateCountdown();
     if (syncCloud) syncCloudPatch({ lang: mode });
 }
 
-langToggleBtn.addEventListener("click", () => {
+langToggleBtn?.addEventListener("click", () => {
     const current = localStorage.getItem(STORAGE_KEYS.lang) || "en";
     applyLanguage(current === "en" ? "ar" : "en", true);
 });
@@ -303,13 +317,14 @@ const tribute1 = document.getElementById("tribute-1");
 const tribute2 = document.getElementById("tribute-2");
 
 let savedTributes = JSON.parse(localStorage.getItem(STORAGE_KEYS.tributes)) || {};
-if (savedTributes.tribute1) tribute1.textContent = savedTributes.tribute1;
-if (savedTributes.tribute2) tribute2.textContent = savedTributes.tribute2;
+if (savedTributes.tribute1 && tribute1) tribute1.textContent = savedTributes.tribute1;
+if (savedTributes.tribute2 && tribute2) tribute2.textContent = savedTributes.tribute2;
 
 [
     { el: tribute1, key: "tribute1" },
     { el: tribute2, key: "tribute2" },
 ].forEach(({ el, key }) => {
+    if (!el) return;
     el.addEventListener("input", () => {
         savedTributes[key] = el.textContent.trim();
         safeSetLocalStorage(STORAGE_KEYS.tributes, savedTributes);
@@ -572,10 +587,10 @@ audioPlayer?.addEventListener("play", () => {
     pauseContainerAudios(songsListEl);
 });
 
-speedToggleBtn.addEventListener("click", () => {
+speedToggleBtn?.addEventListener("click", () => {
     isFastSpeed = !isFastSpeed;
-    audioPlayer.playbackRate = isFastSpeed ? 1.25 : 1.0;
-    voiceNotesList.querySelectorAll("audio").forEach((el) => {
+    if (audioPlayer) audioPlayer.playbackRate = isFastSpeed ? 1.25 : 1.0;
+    voiceNotesList?.querySelectorAll("audio").forEach((el) => {
         el.playbackRate = isFastSpeed ? 1.25 : 1.0;
     });
     speedToggleBtn.textContent = isFastSpeed ? "Speed: 1.25x" : "Speed: 1x";
@@ -588,8 +603,10 @@ async function addVoiceNoteEntry(fileOrBlob, fileName, speaker) {
 
     await saveMediaBlob(dbKey, fileOrBlob);
     const localUrl = URL.createObjectURL(fileOrBlob);
-    audioPlayer.src = localUrl;
-    audioPlayer.playbackRate = isFastSpeed ? 1.25 : 1.0;
+    if (audioPlayer) {
+        audioPlayer.src = localUrl;
+        audioPlayer.playbackRate = isFastSpeed ? 1.25 : 1.0;
+    }
     currentAudioDownloadName = fileName;
 
     setAudioStatus(`Uploading ${cleanSpeaker}'s voice note for all phones...`);
@@ -621,16 +638,16 @@ async function addVoiceNoteEntry(fileOrBlob, fileName, speaker) {
     }
 }
 
-audioUpload.addEventListener("change", async (event) => {
+audioUpload?.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
     await addVoiceNoteEntry(file, file.name || "voice-note-2027.mp3", voiceSpeakerInput?.value || "");
     event.target.value = "";
 });
 
-downloadAudioBtn.addEventListener("click", () => {
+downloadAudioBtn?.addEventListener("click", () => {
     const latest = savedVoiceNotes[0];
-    const src = audioPlayer.src || latest?.url;
+    const src = audioPlayer?.src || latest?.url;
     if (!src) return alert("Record or upload a voice note first before downloading.");
     const link = document.createElement("a");
     link.href = src;
@@ -658,28 +675,30 @@ function stopRecordTimer() {
     }
 }
 
-resetAudioBtn.addEventListener("click", async () => {
+resetAudioBtn?.addEventListener("click", async () => {
     if (savedVoiceNotes.length === 0) return;
     if (!confirm("Delete ALL saved voice notes across devices?")) return;
     if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
     stopRecordTimer();
     recordSeconds = 0;
-    recordTimerEl.textContent = "00:00";
-    recordBtn.textContent = "Start Recording";
+    if (recordTimerEl) recordTimerEl.textContent = "00:00";
+    if (recordBtn) recordBtn.textContent = "Start Recording";
 
     for (const v of savedVoiceNotes) {
         if (v.dbKey) await deleteMediaBlob(v.dbKey);
     }
     savedVoiceNotes = [];
     saveVoiceNotesLocal();
-    audioPlayer.pause();
-    audioPlayer.removeAttribute("src");
-    audioPlayer.load();
+    if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.removeAttribute("src");
+        audioPlayer.load();
+    }
     await renderVoiceNotes();
     await syncCloudPatch({ voiceNotes: [] });
 });
 
-recordBtn.addEventListener("click", async () => {
+recordBtn?.addEventListener("click", async () => {
     if (mediaRecorder && mediaRecorder.state === "recording") {
         mediaRecorder.stop();
         stopRecordTimer();
@@ -719,11 +738,11 @@ recordBtn.addEventListener("click", async () => {
 
         mediaRecorder.start();
         recordSeconds = 0;
-        recordTimerEl.textContent = "00:00";
+        if (recordTimerEl) recordTimerEl.textContent = "00:00";
         recordBtn.textContent = "Stop Recording";
         recordInterval = setInterval(() => {
             recordSeconds += 1;
-            recordTimerEl.textContent = formatTimer(recordSeconds);
+            if (recordTimerEl) recordTimerEl.textContent = formatTimer(recordSeconds);
         }, 1000);
     } catch (err) {
         stopRecordTimer();
@@ -880,7 +899,7 @@ async function deleteGalleryItemById(itemId) {
     savedGallery = savedGallery.filter((g) => g.id !== itemId);
     safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
 
-    const card = galleryGrid.querySelector(`.gallery-item[data-gallery-id="${itemId}"]`);
+    const card = galleryGrid?.querySelector(`.gallery-item[data-gallery-id="${itemId}"]`);
     if (card) card.remove();
 
     if (item && item.dbKey) await deleteMediaBlob(item.dbKey);
@@ -890,7 +909,7 @@ async function deleteGalleryItemById(itemId) {
 }
 
 function appendGalleryImage(src, altText, itemId) {
-    if (!src) return;
+    if (!src || !galleryGrid) return;
     if (itemId && galleryGrid.querySelector(`.gallery-item[data-gallery-id="${itemId}"]`)) return;
 
     const card = document.createElement("div");
@@ -936,10 +955,10 @@ async function loadSavedGallery() {
 }
 loadSavedGallery();
 
-galleryUpload.addEventListener("change", async (event) => {
+galleryUpload?.addEventListener("change", async (event) => {
     const files = Array.from(event.target.files);
     if (files.length === 0) return;
-    const customCaption = galleryCaptionInput.value.trim();
+    const customCaption = galleryCaptionInput?.value.trim() || "";
 
     for (let i = 0; i < files.length; i++) {
         const file = files[i];
@@ -982,12 +1001,12 @@ galleryUpload.addEventListener("change", async (event) => {
         }
     }
 
-    galleryCaptionInput.value = "";
+    if (galleryCaptionInput) galleryCaptionInput.value = "";
     galleryUpload.value = "";
 });
 
-clearGalleryBtn.addEventListener("click", async () => {
-    if (savedGallery.length === 0 && galleryGrid.children.length === 0) {
+clearGalleryBtn?.addEventListener("click", async () => {
+    if (savedGallery.length === 0 && (!galleryGrid || galleryGrid.children.length === 0)) {
         alert("The gallery is already empty.");
         return;
     }
@@ -995,7 +1014,7 @@ clearGalleryBtn.addEventListener("click", async () => {
     const itemsToRemove = [...savedGallery];
     savedGallery = [];
     safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
-    galleryGrid.innerHTML = "";
+    if (galleryGrid) galleryGrid.innerHTML = "";
     for (const item of itemsToRemove) {
         if (item.dbKey) await deleteMediaBlob(item.dbKey);
     }
@@ -1004,7 +1023,7 @@ clearGalleryBtn.addEventListener("click", async () => {
 
 // 5. Confetti
 const canvas = document.getElementById("confetti-canvas");
-const ctx = canvas.getContext("2d");
+const ctx = canvas ? canvas.getContext("2d") : null;
 let particles = [];
 
 const THEME_CONFETTI_COLORS = {
@@ -1014,6 +1033,7 @@ const THEME_CONFETTI_COLORS = {
 };
 
 function spawnConfettiBurst() {
+    if (!canvas || !ctx) return;
     const activeTheme = document.body.getAttribute("data-theme") || "emerald";
     const colors = THEME_CONFETTI_COLORS[activeTheme] || THEME_CONFETTI_COLORS.emerald;
     for (let i = 0; i < 120; i++) {
@@ -1030,25 +1050,28 @@ function spawnConfettiBurst() {
 }
 
 function resizeCanvas() {
+    if (!canvas) return;
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 }
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
-document.getElementById("celebrate-btn").addEventListener("click", spawnConfettiBurst);
+document.getElementById("celebrate-btn")?.addEventListener("click", spawnConfettiBurst);
 
 function animateConfetti() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    particles = particles.filter((p) => p.life > 0);
-    particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.99;
-        p.vy += 0.01;
-        p.life -= 0.5;
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, p.size, p.size);
-    });
+    if (canvas && ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles = particles.filter((p) => p.life > 0);
+        particles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.99;
+            p.vy += 0.01;
+            p.life -= 0.5;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+        });
+    }
     requestAnimationFrame(animateConfetti);
 }
 animateConfetti();
@@ -1087,12 +1110,15 @@ function updateCountdown() {
                 : `Countdown to ${targetYear}`;
     }
 
-    setTextIfExists("cd-months", months);
-    setTextIfExists("cd-weeks", weeks);
-    setTextIfExists("cd-days", days);
-    setTextIfExists("cd-hours", String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, "0"));
-    setTextIfExists("cd-minutes", String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0"));
-    setTextIfExists("cd-seconds", String(totalSeconds % 60).padStart(2, "0"));
+    setTextIfExists("cd-months", lang === "ar" ? toArabicDigits(months) : months);
+    setTextIfExists("cd-weeks", lang === "ar" ? toArabicDigits(weeks) : weeks);
+    setTextIfExists("cd-days", lang === "ar" ? toArabicDigits(days) : days);
+    const hoursStr = String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, "0");
+    const minsStr = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+    const secsStr = String(totalSeconds % 60).padStart(2, "0");
+    setTextIfExists("cd-hours", lang === "ar" ? toArabicDigits(hoursStr) : hoursStr);
+    setTextIfExists("cd-minutes", lang === "ar" ? toArabicDigits(minsStr) : minsStr);
+    setTextIfExists("cd-seconds", lang === "ar" ? toArabicDigits(secsStr) : secsStr);
 
     if (diffMs <= 0 && milestoneBanner) {
         milestoneBanner.hidden = false;
@@ -1111,9 +1137,9 @@ const wishTextInput = document.getElementById("wish-text");
 const addWishBtn = document.getElementById("add-wish-btn");
 const wishList = document.getElementById("wishes-list");
 
-document.getElementById("prompt-chips").addEventListener("click", (event) => {
+document.getElementById("prompt-chips")?.addEventListener("click", (event) => {
     const chip = event.target.closest(".prompt-chip");
-    if (!chip) return;
+    if (!chip || !wishTextInput) return;
     wishTextInput.value = chip.getAttribute("data-prompt") || "";
     wishTextInput.focus();
 });
@@ -1165,8 +1191,8 @@ async function applyRemoteSharedState(remote) {
 
     if (remote.tributes && typeof remote.tributes === "object") {
         savedTributes = { ...savedTributes, ...remote.tributes };
-        if (savedTributes.tribute1 && document.activeElement !== tribute1) tribute1.textContent = savedTributes.tribute1;
-        if (savedTributes.tribute2 && document.activeElement !== tribute2) tribute2.textContent = savedTributes.tribute2;
+        if (savedTributes.tribute1 && tribute1 && document.activeElement !== tribute1) tribute1.textContent = savedTributes.tribute1;
+        if (savedTributes.tribute2 && tribute2 && document.activeElement !== tribute2) tribute2.textContent = savedTributes.tribute2;
         safeSetLocalStorage(STORAGE_KEYS.tributes, savedTributes);
     }
 
@@ -1297,6 +1323,7 @@ async function loadCloudWishesAndMedia() {
 }
 
 function renderAllWishes() {
+    if (!wishList) return;
     wishList.innerHTML = "";
     const ordered = [...savedWishes].sort((a, b) => {
         if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
@@ -1346,9 +1373,9 @@ function renderAllWishes() {
 }
 renderAllWishes();
 
-addWishBtn.addEventListener("click", async () => {
-    const name = wishNameInput.value.trim();
-    const text = wishTextInput.value.trim();
+addWishBtn?.addEventListener("click", async () => {
+    const name = wishNameInput?.value.trim() || "";
+    const text = wishTextInput?.value.trim() || "";
     if (!name || !text) {
         alert("Please enter both your name and a wish or gratitude note.");
         return;
@@ -1358,8 +1385,8 @@ addWishBtn.addEventListener("click", async () => {
     saveWishes();
     renderAllWishes();
     await syncWishToCloud(newWish);
-    wishNameInput.value = "";
-    wishTextInput.value = "";
+    if (wishNameInput) wishNameInput.value = "";
+    if (wishTextInput) wishTextInput.value = "";
 });
 
 const copyWishesBtn = document.getElementById("copy-wishes-btn");
@@ -1376,7 +1403,7 @@ function formatWishesText() {
         .join("\n\n");
 }
 
-copyWishesBtn.addEventListener("click", async () => {
+copyWishesBtn?.addEventListener("click", async () => {
     const formatted = formatWishesText();
     if (!formatted) return alert("There are no notes to copy yet.");
     try {
@@ -1387,7 +1414,7 @@ copyWishesBtn.addEventListener("click", async () => {
     }
 });
 
-downloadWishesBtn.addEventListener("click", () => {
+downloadWishesBtn?.addEventListener("click", () => {
     const formatted = formatWishesText();
     if (!formatted) return alert("There are no notes to download yet.");
     const blob = new Blob([formatted], { type: "text/plain;charset=utf-8" });
@@ -1399,7 +1426,7 @@ downloadWishesBtn.addEventListener("click", () => {
     URL.revokeObjectURL(url);
 });
 
-exportBackupBtn.addEventListener("click", () => {
+exportBackupBtn?.addEventListener("click", () => {
     const backup = {
         exportedAt: new Date().toISOString(),
         group: "H.A.S.I LEGACY (Hamza, Asma, Swabrah, Isma Legacy)",
@@ -1420,7 +1447,7 @@ exportBackupBtn.addEventListener("click", () => {
     URL.revokeObjectURL(url);
 });
 
-importBackupInput.addEventListener("change", async (event) => {
+importBackupInput?.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
     try {
@@ -1429,8 +1456,8 @@ importBackupInput.addEventListener("change", async (event) => {
         if (parsed.lang) applyLanguage(parsed.lang, false);
         if (parsed.tributes && typeof parsed.tributes === "object") {
             savedTributes = { ...savedTributes, ...parsed.tributes };
-            if (savedTributes.tribute1) tribute1.textContent = savedTributes.tribute1;
-            if (savedTributes.tribute2) tribute2.textContent = savedTributes.tribute2;
+            if (savedTributes.tribute1 && tribute1) tribute1.textContent = savedTributes.tribute1;
+            if (savedTributes.tribute2 && tribute2) tribute2.textContent = savedTributes.tribute2;
             safeSetLocalStorage(STORAGE_KEYS.tributes, savedTributes);
         }
         if (Array.isArray(parsed.wishes)) {
@@ -1477,7 +1504,7 @@ importBackupInput.addEventListener("change", async (event) => {
     event.target.value = "";
 });
 
-clearWishesBtn.addEventListener("click", async () => {
+clearWishesBtn?.addEventListener("click", async () => {
     if (savedWishes.length === 0) return alert("There are no notes to clear.");
     if (!confirm("Delete all saved notes across devices?")) return;
     await clearAllWishesFromCloud();
@@ -1563,7 +1590,7 @@ lightboxEditCaption?.addEventListener("click", async () => {
         if (gIdx !== -1) {
             savedGallery[gIdx].alt = trimmed || "2026 Memory";
             safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
-            const capEl = galleryGrid.querySelector(`.gallery-item[data-gallery-id="${item.galleryId}"] .gallery-item-caption`);
+            const capEl = galleryGrid?.querySelector(`.gallery-item[data-gallery-id="${item.galleryId}"] .gallery-item-caption`);
             if (capEl) capEl.textContent = savedGallery[gIdx].alt;
             await syncCloudPatch({ gallery: savedGallery.map((g) => ({ id: g.id, src: g.src || "", alt: g.alt || "2026 Memory" })) });
         }

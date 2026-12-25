@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -33,9 +33,8 @@
             Thanking Allah (SWT) for enabling us to complete 2026 together with Love, Faith, and friendship.
             Here's to another blessed year for <strong>H.A.S.I LEGACY</strong> (Hamza, Asma, Swabrah, Isma Legacy) — <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.
         </p>
-            </p>
-    <h2 id="countdown-heading">Countdown</h2>
-<div id="countdown" class="countdown-grid">
+
+        <h2 id="countdown-heading">Countdown</h2>
         <div id="countdown" class="countdown-grid">
             <div class="countdown-box">
                 <span id="cd-months" class="countdown-num">0</span>
@@ -65,7 +64,9 @@
         <div id="milestone-banner" class="milestone-banner" hidden>
             Alhamdulillah—Welcome to 2027! May Allah bless H.A.S.I LEGACY (Hamza, Asma, Swabrah, Isma Legacy) with peace, joy, and barakah. Ameen.
         </div>
-        <button id="celebrate-btn" class="btn-gold">Say Ameen &amp; Celebrate</button>
+        <div class="hero-actions">
+            <button id="celebrate-btn" class="btn-gold" type="button">Say Ameen &amp; Celebrate</button>
+        </div>
     </header>
     <main class="container">
 
@@ -117,7 +118,7 @@
                     Upload Voice Note
                     <input type="file" accept="audio/*" hidden id="audio-upload" />
                 </label>
-                <button id="record-btn" class="btn-gold">Start Recording</button>
+                <button id="record-btn" class="btn-gold" type="button">Start Recording</button>
                 <span id="record-timer" class="record-timer">00:00</span>
                 <button id="speed-toggle-btn" class="btn-outline" type="button" title="Toggle playback speed">Speed: 1x</button>
                 <button id="download-audio-btn" class="btn-outline" type="button">Download Latest</button>
@@ -167,7 +168,7 @@
             <div class="wish-form">
                 <input type="text" id="wish-name" placeholder="Your name (e.g., Hamza, Asma, Swabrah, Isma)" />
                 <textarea id="wish-text" rows="5" placeholder="Write your gratitude note or 2027 du'a..."></textarea>
-                <button id="add-wish-btn" class="btn-gold">Post Note</button>
+                <button id="add-wish-btn" class="btn-gold" type="button">Post Note</button>
             </div>
             <div class="wish-actions">
                 <button id="copy-wishes-btn" class="btn-outline" type="button">Copy Notes</button>

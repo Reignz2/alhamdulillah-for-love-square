@@ -172,13 +172,18 @@ h1 {
     font-weight: 600;
 }
 
+.hero-actions {
+    position: relative;
+    z-index: 3;
+    margin-top: 0.5rem;
+}
+
 #celebrate-btn {
     position: relative;
     z-index: 3;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-top: 0.35rem;
     max-width: 100%;
     white-space: nowrap;
 }
