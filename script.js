@@ -285,6 +285,7 @@ function applyLanguage(lang, syncCloud = false) {
     });
 
     langToggleBtn.textContent = mode === "ar" ? "English / عربي" : "عربي / English";
+        updateCountdown();
     localStorage.setItem(STORAGE_KEYS.lang, mode);
     if (syncCloud) syncCloudPatch({ lang: mode });
 }
@@ -1052,13 +1053,19 @@ function animateConfetti() {
 }
 animateConfetti();
 
-// 6. Countdown to 2027
+// 6. Countdown to next year (auto-updates each year in EN & AR)
 const milestoneBanner = document.getElementById("milestone-banner");
+const countdownHeading = document.getElementById("countdown-heading");
 let milestoneTriggered = false;
+
+function toArabicDigits(num) {
+    return String(num).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+}
 
 function updateCountdown() {
     const now = new Date();
-    const target = new Date(2027, 0, 1, 0, 0, 0);
+    const targetYear = now.getFullYear() + 1;
+    const target = new Date(targetYear, 0, 1, 0, 0, 0);
     const diffMs = target - now;
     const totalSeconds = Math.max(0, Math.floor(diffMs / 1000));
     const totalDays = Math.floor(totalSeconds / 86400);
@@ -1066,6 +1073,14 @@ function updateCountdown() {
     const remDays = totalDays % 30;
     const weeks = Math.floor(remDays / 7);
     const days = remDays % 7;
+
+    const lang = localStorage.getItem(STORAGE_KEYS.lang) || "en";
+    if (countdownHeading) {
+        countdownHeading.textContent =
+            lang === "ar"
+                ? `العد التنازلي لعام ${toArabicDigits(targetYear)}`
+                : `Countdown to ${targetYear}`;
+    }
 
     document.getElementById("cd-months").textContent = months;
     document.getElementById("cd-weeks").textContent = weeks;
@@ -1084,6 +1099,7 @@ function updateCountdown() {
 }
 updateCountdown();
 setInterval(updateCountdown, 1000);
+
 
 // 7. Wishes Wall + Firestore Sync
 const wishNameInput = document.getElementById("wish-name");
