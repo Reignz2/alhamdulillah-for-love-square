@@ -187,11 +187,68 @@ function safeSetLocalStorage(key, value) {
     }
 }
 
-function pauseContainerAudios(containerEl, exceptEl = null) {
+// Exclusive playback: playing a voice note pauses songs; playing a song pauses voice notes
+let isPausingOtherGroup = false;
+
+function pauseGroupAudios(containerEl, exceptEl = null) {
     if (!containerEl) return;
     containerEl.querySelectorAll("audio").forEach((el) => {
         if (el !== exceptEl && !el.paused) el.pause();
     });
+}
+
+function pauseAudioOnPlay(activeEl, group) {
+    if (isPausingOtherGroup) return;
+    isPausingOtherGroup = true;
+    try {
+        if (group === "voice") {
+            pauseGroupAudios(voiceNotesList, activeEl);
+            pauseGroupAudios(songsListEl);
+        } else if (group === "song") {
+            pauseGroupAudios(songsListEl, activeEl);
+            pauseGroupAudios(voiceNotesList);
+            if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+        }
+    } finally {
+        isPausingOtherGroup = false;
+    }
+}
+
+function snapshotAudioMap(containerEl, attrName) {
+    const map = new Map();
+    if (!containerEl) return map;
+    containerEl.querySelectorAll(`audio[${attrName}]`).forEach((audioEl) => {
+        const id = audioEl.getAttribute(attrName);
+        if (!id) return;
+        map.set(id, {
+            currentTime: Number.isFinite(audioEl.currentTime) ? audioEl.currentTime : 0,
+            wasPlaying: !audioEl.paused && !audioEl.ended,
+            playbackRate: audioEl.playbackRate || 1,
+        });
+    });
+    return map;
+}
+
+function restoreAudioSnapshot(audioEl, state, allowPlay = true) {
+    if (!state) return;
+    audioEl.playbackRate = state.playbackRate || 1;
+    const apply = () => {
+        if (state.currentTime > 0 && Math.abs((audioEl.currentTime || 0) - state.currentTime) > 0.25) {
+            try {
+                audioEl.currentTime = state.currentTime;
+            } catch (err) {}
+        }
+        if (state.wasPlaying && allowPlay) {
+            audioEl.play().catch(() => {});
+        }
+    };
+    if (audioEl.readyState >= 1) apply();
+    else audioEl.addEventListener("loadedmetadata", apply, { once: true });
+}
+
+function hasPlayingAudio(containerEl) {
+    if (!containerEl) return false;
+    return Array.from(containerEl.querySelectorAll("audio")).some((el) => !el.paused && !el.ended);
 }
 
 // 0. Theme Presets, Reset Defaults & Arabic/English Bilingual Toggle
@@ -245,7 +302,9 @@ const BILINGUAL_TEXT = {
         heroTitle: "Alhamdulillah for 2026 & Happy New Year 2027!",
         heroSubtitleHtml: "Thanking Allah (SWT) for enabling us to complete 2026 together with Love, Faith, and friendship. Here's to another blessed year for <strong>H.A.S.I LEGACY</strong> (Hamza, Asma, Swabrah, Isma Legacy) — <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.",
         audioHeading: "Special Audio Messages",
-        audioDesc: "Include your name, then upload or record as many voice notes as you want—all of them stay for everyone.",
+        audioDesc: "Include your name, then upload or record a voice note.",
+        songsHeading: "Shared Songs Library",
+        songsDesc: "Include your name, then upload a song.",
         galleryHeading: "Our 2026 Memories",
         wishesHeading: "2026 Gratitude & 2027 Wishes Wall",
         wishesDesc: "Leave a short reflection on what you are grateful to Allah for in 2026 or a wish for 2027.",
@@ -256,7 +315,9 @@ const BILINGUAL_TEXT = {
         heroTitle: "الحمد لله على عام ٢٠٢٦ وكل عام وأنتم بخير ٢٠٢٧",
         heroSubtitleHtml: "نحمد الله تعالى على إتمام عام ٢٠٢٦ معاً بالمحبة والإيمان والأخوة، وعام جديد مبارك لـ <strong>H.A.S.I LEGACY</strong> — <strong>إسماء و صابرة</strong> و <strong>حمزة و أسماء</strong>.",
         audioHeading: "رسائل صوتية خاصة",
-        audioDesc: "اكتب اسمك ثم ارفع أو سجّل رسائل صوتية متعددة لتبقى محفوظة للجميع.",
+        audioDesc: "اكتب اسمك ثم ارفع أو سجّل رسالة صوتية.",
+        songsHeading: "مكتبة الأغاني المشتركة",
+        songsDesc: "اكتب اسمك ثم ارفع أغنية.",
         galleryHeading: "ذكرياتنا في ٢٠٢٦",
         wishesHeading: "حائط الشكر على ٢٠٢٦ وأمنيات ٢٠٢٧",
         wishesDesc: "شارك كلمة امتنان لله على ما منّ به في ٢٠٢٦ أو دعاءً لعام ٢٠٢٧.",
@@ -273,6 +334,10 @@ function applyLanguage(lang, syncCloud = false) {
     document.getElementById("hero-subtitle").innerHTML = t.heroSubtitleHtml;
     document.getElementById("audio-heading").textContent = t.audioHeading;
     document.getElementById("audio-desc").textContent = t.audioDesc;
+    const songsHeadingEl = document.getElementById("songs-heading");
+    const songsDescEl = document.getElementById("songs-desc");
+    if (songsHeadingEl) songsHeadingEl.textContent = t.songsHeading;
+    if (songsDescEl) songsDescEl.textContent = t.songsDesc;
     document.getElementById("gallery-heading").textContent = t.galleryHeading;
     document.getElementById("wishes-heading").textContent = t.wishesHeading;
     document.getElementById("wishes-desc").textContent = t.wishesDesc;
@@ -454,6 +519,8 @@ let audioChunks = [];
 let recordSeconds = 0;
 let recordInterval = null;
 
+audioPlayer?.addEventListener("play", () => pauseAudioOnPlay(audioPlayer, "voice"));
+
 function setAudioStatus(message) {
     if (!audioDescEl) return;
     if (message) {
@@ -488,8 +555,10 @@ function voiceNotesCloudPayload() {
     }));
 }
 
-async function renderVoiceNotes() {
+async function renderVoiceNotes(options = {}) {
     if (!voiceNotesList) return;
+    const prevMap = snapshotAudioMap(voiceNotesList, "data-voice-id");
+    const allowPlay = options.allowPlay !== false;
     voiceNotesList.innerHTML = "";
 
     for (const item of savedVoiceNotes) {
@@ -521,12 +590,9 @@ async function renderVoiceNotes() {
         player.controls = true;
         player.preload = "metadata";
         player.src = src;
+        player.setAttribute("data-voice-id", item.id);
         player.playbackRate = isFastSpeed ? 1.25 : 1.0;
-        player.addEventListener("play", () => {
-            pauseContainerAudios(voiceNotesList, player);
-            pauseContainerAudios(songsListEl);
-            if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
-        });
+        player.addEventListener("play", () => pauseAudioOnPlay(player, "voice"));
 
         const actions = document.createElement("div");
         actions.className = "voice-note-actions";
@@ -563,13 +629,10 @@ async function renderVoiceNotes() {
         card.appendChild(player);
         card.appendChild(actions);
         voiceNotesList.appendChild(card);
+
+        restoreAudioSnapshot(player, prevMap.get(item.id), allowPlay);
     }
 }
-
-audioPlayer?.addEventListener("play", () => {
-    pauseContainerAudios(voiceNotesList);
-    pauseContainerAudios(songsListEl);
-});
 
 speedToggleBtn.addEventListener("click", () => {
     isFastSpeed = !isFastSpeed;
@@ -686,10 +749,7 @@ recordBtn.addEventListener("click", async () => {
         return;
     }
     try {
-        pauseContainerAudios(songsListEl);
-        pauseContainerAudios(voiceNotesList);
-        if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
-
+        pauseAudioOnPlay(null, "voice");
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const preferredMime = getSupportedAudioMimeType();
         mediaRecorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
@@ -766,8 +826,10 @@ function songsCloudPayload() {
     }));
 }
 
-async function renderSongsList() {
+async function renderSongsList(options = {}) {
     if (!songsListEl) return;
+    const prevMap = snapshotAudioMap(songsListEl, "data-song-id");
+    const allowPlay = options.allowPlay !== false;
     songsListEl.innerHTML = "";
 
     for (const song of savedSongs) {
@@ -799,11 +861,8 @@ async function renderSongsList() {
         player.controls = true;
         player.preload = "metadata";
         player.src = src;
-        player.addEventListener("play", () => {
-            pauseContainerAudios(songsListEl, player);
-            pauseContainerAudios(voiceNotesList);
-            if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
-        });
+        player.setAttribute("data-song-id", song.id);
+        player.addEventListener("play", () => pauseAudioOnPlay(player, "song"));
 
         const actions = document.createElement("div");
         actions.className = "voice-note-actions";
@@ -826,6 +885,8 @@ async function renderSongsList() {
         row.appendChild(player);
         row.appendChild(actions);
         songsListEl.appendChild(row);
+
+        restoreAudioSnapshot(player, prevMap.get(song.id), allowPlay);
     }
 }
 
@@ -1173,11 +1234,13 @@ async function applyRemoteSharedState(remote) {
         }
         merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-        const prevIds = savedVoiceNotes.map((v) => `${v.id}:${v.url || ""}`).join("|");
-        const nextIds = merged.map((v) => `${v.id}:${v.url || ""}`).join("|");
+        const prevSig = savedVoiceNotes.map((v) => `${v.id}:${v.url || ""}`).join("|");
+        const nextSig = merged.map((v) => `${v.id}:${v.url || ""}`).join("|");
         savedVoiceNotes = merged;
         saveVoiceNotesLocal();
-        if (prevIds !== nextIds) await renderVoiceNotes();
+        if (prevSig !== nextSig) {
+            await renderVoiceNotes({ allowPlay: !hasPlayingAudio(songsListEl) });
+        }
     }
 
     if (Array.isArray(remote.songs)) {
@@ -1204,11 +1267,14 @@ async function applyRemoteSharedState(remote) {
         }
         merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-        const prevIds = savedSongs.map((s) => `${s.id}:${s.url || ""}`).join("|");
-        const nextIds = merged.map((s) => `${s.id}:${s.url || ""}`).join("|");
+        const prevSig = savedSongs.map((s) => `${s.id}:${s.url || ""}`).join("|");
+        const nextSig = merged.map((s) => `${s.id}:${s.url || ""}`).join("|");
         savedSongs = merged;
         saveSongsLocal();
-        if (prevIds !== nextIds) await renderSongsList();
+        if (prevSig !== nextSig) {
+            const voicePlaying = hasPlayingAudio(voiceNotesList) || (audioPlayer && !audioPlayer.paused && !audioPlayer.ended);
+            await renderSongsList({ allowPlay: !voicePlaying });
+        }
     }
 
     if (Array.isArray(remote.gallery)) {
