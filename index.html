@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Happy New Year 2027 - إسماء و صابرة | حمزة و أسماء</title>
+    <title>H.A.S.I LEGACY - Happy New Year 2027</title>
     <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,11 +20,18 @@
                 <button type="button" id="reset-defaults-btn" class="lang-toggle-btn" title="Reset saved data to defaults">Reset Defaults</button>
             </div>
         </div>
+        <div class="brand-lockup">
+            <img src="images/hasi.jpeg" alt="H.A.S.I Legacy logo" class="brand-logo" />
+            <div class="brand-meta">
+                <span class="brand-name">H.A.S.I LEGACY</span>
+                <span class="brand-members">Hamza, Asma, Swabrah, Isma Legacy</span>
+            </div>
+        </div>
         <p class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
         <h1 id="hero-title">Alhamdulillah for 2026 &amp; Happy New Year 2027!</h1>
         <p id="hero-subtitle" class="subtitle">
             Thanking Allah (SWT) for enabling us to complete 2026 together with Love, Faith, and friendship.
-            Here's to another blessed year for <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.
+            Here's to another blessed year for <strong>H.A.S.I LEGACY</strong> (Hamza, Asma, Swabrah, Isma Legacy) — <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.
         </p>
         <div id="countdown" class="countdown-grid">
             <div class="countdown-box">
@@ -53,7 +60,7 @@
             </div>
         </div>
         <div id="milestone-banner" class="milestone-banner" hidden>
-            Alhamdulillah—Welcome to 2027! May Allah bless إسماء، صابرة، حمزة، and أسماء with peace, joy, and barakah. Ameen.
+            Alhamdulillah—Welcome to 2027! May Allah bless H.A.S.I LEGACY (Hamza, Asma, Swabrah, Isma Legacy) with peace, joy, and barakah. Ameen.
         </div>
         <button id="celebrate-btn" class="btn-gold">Say Ameen &amp; Celebrate</button>
     </header>
@@ -63,7 +70,7 @@
         <section class="couples-grid">
             <div class="card">
                 <div class="photo-frame">
-                    <img id="img-couple-1" src="images/is.jpg" alt="إسماء و صابرة" />
+                    <img id="img-couple-1" src="images/is.jpg" alt="إسماء و صابرة — Swabrah & Isma" />
                 </div>
                 <h2>إسماء و صابرة</h2>
                 <p id="tribute-1" contenteditable="true" class="tribute-text">
@@ -79,7 +86,7 @@
             </div>
             <div class="card">
                 <div class="photo-frame">
-                    <img id="img-couple-2" src="images/ha.jpg" alt="حمزة و أسماء" />
+                    <img id="img-couple-2" src="images/ha.jpg" alt="حمزة و أسماء — Hamza & Asma" />
                 </div>
                 <h2>حمزة و أسماء</h2>
                 <p id="tribute-2" contenteditable="true" class="tribute-text">
@@ -97,20 +104,38 @@
 
         <!--Audio Message Section-->
         <section class="card audio-section">
-            <h2 id="audio-heading">Special Audio Message</h2>
-            <p id="audio-desc">Upload a voice note or record a quick New Year greeting directly here.</p>
+            <h2 id="audio-heading">Special Audio Messages</h2>
+            <p id="audio-desc">Include your name, then upload or record as many voice notes as you want—all of them stay for everyone.</p>
+            <div class="audio-meta-inputs">
+                <input type="text" id="voice-speaker-input" class="gallery-caption-input" placeholder="Your name (e.g., Hamza, Asma, Swabrah, Isma)" />
+            </div>
             <div class="audio-controls">
                 <label class="btn-outline">
-                    Upload Audio
+                    Upload Voice Note
                     <input type="file" accept="audio/*" hidden id="audio-upload" />
                 </label>
                 <button id="record-btn" class="btn-gold">Start Recording</button>
                 <span id="record-timer" class="record-timer">00:00</span>
                 <button id="speed-toggle-btn" class="btn-outline" type="button" title="Toggle playback speed">Speed: 1x</button>
-                <button id="download-audio-btn" class="btn-outline" type="button">Download Voice Note</button>
-                <button id="reset-audio-btn" class="btn-outline btn-danger-outline" type="button">Delete Audio</button>
+                <button id="download-audio-btn" class="btn-outline" type="button">Download Latest</button>
+                <button id="reset-audio-btn" class="btn-outline btn-danger-outline" type="button">Clear All Audios</button>
             </div>
             <audio id="audio-player" controls></audio>
+            <div id="voice-notes-list" class="voice-notes-list"></div>
+        </section>
+
+        <!--Shared Songs Library-->
+        <section class="card audio-section">
+            <h2>Shared Songs Library</h2>
+            <p>Everyone can upload their own song—all tracks stay in the list for everyone to play.</p>
+            <div class="audio-meta-inputs">
+                <input type="text" id="song-uploader-input" class="gallery-caption-input" placeholder="Your name (e.g., Hamza, Asma, Swabrah, Isma)" />
+                <label class="btn-gold">
+                    + Upload Song
+                    <input type="file" accept="audio/*" hidden id="song-upload-input" />
+                </label>
+            </div>
+            <div id="songs-list" class="voice-notes-list"></div>
         </section>
 
         <!--2026 Memories Gallery-->
@@ -132,12 +157,12 @@
             <h2 id="wishes-heading">2026 Gratitude &amp; 2027 Wishes Wall</h2>
             <p id="wishes-desc">Leave a short reflection on what you are grateful to Allah for in 2026 or a wish for 2027.</p>
             <div class="prompt-chips" id="prompt-chips">
-                <button type="button" class="prompt-chip" data-prompt="Alhamdulillah for every blessing in 2026. May 2027 bring even more peace, growth, and barakah to our bond.">+ Gratitude</button>
-                <button type="button" class="prompt-chip" data-prompt="May Allah protect إسماء، صابرة، حمزة، and أسماء in 2027, strengthen our friendship, and grant us success in dunya and akhirah.">+ Du'a for All</button>
+                <button type="button" class="prompt-chip" data-prompt="Alhamdulillah for every blessing in 2026. May 2027 bring even more peace, growth, and barakah to H.A.S.I LEGACY.">+ Gratitude</button>
+                <button type="button" class="prompt-chip" data-prompt="May Allah protect Hamza, Asma, Swabrah, and Isma in 2027, strengthen our legacy, and grant us success in dunya and akhirah.">+ Du'a for All</button>
                 <button type="button" class="prompt-chip" data-prompt="Thank you Allah for good health, laughter, and loyal companionship throughout 2026. Ameen for a brighter 2027.">+ Good Health</button>
             </div>
             <div class="wish-form">
-                <input type="text" id="wish-name" placeholder="Your name (e.g., إسماء، صابرة، حمزة، أسماء)" />
+                <input type="text" id="wish-name" placeholder="Your name (e.g., Hamza, Asma, Swabrah, Isma)" />
                 <textarea id="wish-text" rows="5" placeholder="Write your gratitude note or 2027 du'a..."></textarea>
                 <button id="add-wish-btn" class="btn-gold">Post Note</button>
             </div>
@@ -158,26 +183,21 @@
         <section class="card dua-card">
             <h2 id="dua-heading">Closing Du'a</h2>
             <p id="dua-text">
-                O Allah, thank you for carrying us through 2026. Grant إسماء، صابرة، حمزة، and أسماء
+                O Allah, thank you for carrying us through 2026. Grant H.A.S.I LEGACY — Hamza, Asma, Swabrah, and Isma —
                 steadfast Faith, Good Health, Strong Brotherhood and Sisterhood, and success in this life and the Hereafter. Ameen.
             </p>
         </section>
     </main>
 
-    <!--Background Music Toggle-->
-    <div class="music-widget">
-        <span id="music-track-title" class="music-track-title" hidden></span>
-        <button id="music-toggle-btn" class="music-toggle-btn" type="button" aria-label="Play background music">
-            Play Music
-        </button>
-        <input id="music-volume-slider" class="music-volume-slider" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Background music volume" title="Volume" />
-        <label class="music-upload-btn" title="Choose background audio file">
-            + Track
-            <input type="file" id="bg-music-input" accept="audio/*" hidden />
-        </label>
-        <button type="button" id="delete-music-btn" class="music-delete-btn" title="Delete background music track" aria-label="Delete background music track">Delete Track</button>
-        <audio id="bg-music-audio" loop></audio>
-    </div>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <span class="footer-handle">@HR</span>
+            <span class="footer-sep">•</span>
+            <span>Crafted with care for <strong>H.A.S.I LEGACY</strong> (Hamza, Asma, Swabrah, Isma Legacy)</span>
+            <span class="footer-sep">•</span>
+            <span>2026 → 2027</span>
+        </div>
+    </footer>
 
     <!--Photo Click Lightbox-->
     <div id="lightbox" class="lightbox" aria-hidden="true">
@@ -243,9 +263,13 @@
                 orderBy
             },
             cloudinary: cloudinaryConfig,
-            async uploadToCloudinary(fileOrBlob, resourceType = "auto") {
+            async uploadToCloudinary(fileOrBlob, resourceType = "auto", fileName = "") {
                 const formData = new FormData();
-                formData.append("file", fileOrBlob);
+                if (fileName) {
+                    formData.append("file", fileOrBlob, fileName);
+                } else {
+                    formData.append("file", fileOrBlob);
+                }
                 formData.append("upload_preset", cloudinaryConfig.uploadPreset);
 
                 const endpoint = `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/${resourceType}/upload`;
@@ -256,6 +280,11 @@
                 const data = await response.json();
                 if (!response.ok || !data.secure_url) {
                     throw new Error(data.error?.message || "Cloudinary upload failed.");
+                }
+                if (data.resource_type === "video" && /\.(webm|ogg)$/i.test(data.secure_url)) {
+                    return data.secure_url
+                        .replace("/upload/", "/upload/f_mp3/")
+                        .replace(/\.(webm|ogg)$/i, ".mp3");
                 }
                 return data.secure_url;
             }
