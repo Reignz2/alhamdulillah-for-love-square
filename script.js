@@ -198,6 +198,65 @@ function pauseContainerAudios(containerEl, exceptEl = null) {
 const themeButtons = document.querySelectorAll(".theme-btn");
 const langToggleBtn = document.getElementById("lang-toggle-btn");
 const resetDefaultsBtn = document.getElementById("reset-defaults-btn");
+const milestoneBanner = document.getElementById("milestone-banner");
+const countdownHeading = document.getElementById("countdown-heading");
+let lastTargetYear = null;
+
+function toArabicDigits(num) {
+    return String(num).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+}
+
+function setTextIfExists(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+}
+
+function updateCountdown() {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const targetYear = currentYear + 1;
+    const target = new Date(targetYear, 0, 1, 0, 0, 0);
+    const diffMs = Math.max(0, target - now);
+
+    const totalSeconds = Math.floor(diffMs / 1000);
+    const totalDays = Math.floor(totalSeconds / 86400);
+    const months = Math.floor(totalDays / 30);
+    const remDays = totalDays % 30;
+    const weeks = Math.floor(remDays / 7);
+    const days = remDays % 7;
+
+    const lang = localStorage.getItem(STORAGE_KEYS.lang) || "en";
+    if (countdownHeading) {
+        countdownHeading.textContent =
+            lang === "ar"
+                ? `العد التنازلي لعام ${toArabicDigits(targetYear)}`
+                : `Countdown to ${targetYear}`;
+    }
+
+    setTextIfExists("cd-months", lang === "ar" ? toArabicDigits(months) : months);
+    setTextIfExists("cd-weeks", lang === "ar" ? toArabicDigits(weeks) : weeks);
+    setTextIfExists("cd-days", lang === "ar" ? toArabicDigits(days) : days);
+
+    const hoursStr = String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, "0");
+    const minsStr = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+    const secsStr = String(totalSeconds % 60).padStart(2, "0");
+
+    setTextIfExists("cd-hours", lang === "ar" ? toArabicDigits(hoursStr) : hoursStr);
+    setTextIfExists("cd-minutes", lang === "ar" ? toArabicDigits(minsStr) : minsStr);
+    setTextIfExists("cd-seconds", lang === "ar" ? toArabicDigits(secsStr) : secsStr);
+
+    if (lastTargetYear !== null && targetYear !== lastTargetYear) {
+        if (milestoneBanner) {
+            milestoneBanner.hidden = false;
+            milestoneBanner.textContent =
+                lang === "ar"
+                    ? `الحمد لله — أهلاً بعام ${toArabicDigits(currentYear)}! بارك الله في H.A.S.I LEGACY.`
+                    : `Alhamdulillah—Welcome to ${currentYear}! May Allah bless H.A.S.I LEGACY (Hamza, Asma, Swabrah, Isma Legacy) with peace, joy, and barakah. Ameen.`;
+        }
+        if (typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+    }
+    lastTargetYear = targetYear;
+}
 
 function applyTheme(themeName, syncCloud = false) {
     const validTheme = ["emerald", "midnight", "sand"].includes(themeName) ? themeName : "emerald";
@@ -242,24 +301,24 @@ resetDefaultsBtn?.addEventListener("click", async () => {
 
 const BILINGUAL_TEXT = {
     en: {
-        heroTitle: "Alhamdulillah for 2026 & Happy New Year 2027!",
+        heroTitle: "Alhamdulillah for 2026 & New Year Blessings!",
         heroSubtitleHtml: "Thanking Allah (SWT) for enabling us to complete 2026 together with Love, Faith, and friendship. Here's to another blessed year for <strong>H.A.S.I LEGACY</strong> (Hamza, Asma, Swabrah, Isma Legacy) — <strong>إسماء و صابرة</strong> and <strong>حمزة و أسماء</strong>.",
         audioHeading: "Special Audio Messages",
         audioDesc: "Include your name, then upload or record a voice note.",
         galleryHeading: "Our 2026 Memories",
-        wishesHeading: "2026 Gratitude & 2027 Wishes Wall",
-        wishesDesc: "Leave a short reflection on what you are grateful to Allah for in 2026 or a wish for 2027.",
+        wishesHeading: "2026 Gratitude & New Year Wishes Wall",
+        wishesDesc: "Leave a short reflection on what you are grateful to Allah for in 2026 or a wish for the New Year.",
         duaHeading: "Closing Du'a",
         duaText: "O Allah, thank you for carrying us through 2026. Grant H.A.S.I LEGACY — Hamza, Asma, Swabrah, and Isma — steadfast Faith, Good Health, Strong Brotherhood and Sisterhood, and success in this life and the Hereafter. Ameen.",
     },
     ar: {
-        heroTitle: "الحمد لله على عام ٢٠٢٦ وكل عام وأنتم بخير ٢٠٢٧",
+        heroTitle: "الحمد لله على عام ٢٠٢٦ وكل عام وأنتم بخير",
         heroSubtitleHtml: "نحمد الله تعالى على إتمام عام ٢٠٢٦ معاً بالمحبة والإيمان والأخوة، وعام جديد مبارك لـ <strong>H.A.S.I LEGACY</strong> — <strong>إسماء و صابرة</strong> و <strong>حمزة و أسماء</strong>.",
         audioHeading: "رسائل صوتية خاصة",
         audioDesc: "اكتب اسمك ثم ارفع أو سجّل رسالة صوتية.",
         galleryHeading: "ذكرياتنا في ٢٠٢٦",
-        wishesHeading: "حائط الشكر على ٢٠٢٦ وأمنيات ٢٠٢٧",
-        wishesDesc: "شارك كلمة امتنان لله على ما منّ به في ٢٠٢٦ أو دعاءً لعام ٢٠٢٧.",
+        wishesHeading: "حائط الشكر على ٢٠٢٦ وأمنيات العام الجديد",
+        wishesDesc: "شارك كلمة امتنان لله على ما منّ به في ٢٠٢٦ أو دعاءً للعام الجديد.",
         duaHeading: "الدعاء الختامي",
         duaText: "اللهم لك الحمد على ما يسّرت لنا في عام ٢٠٢٦، وبارك لـ H.A.S.I LEGACY — حمزة، أسماء، صابرة، وإسماء — وارزقهم الثبات والعافية والأخوة الصادقة وخيري الدنيا والآخرة. آمين.",
     },
@@ -300,7 +359,7 @@ function applyLanguage(lang, syncCloud = false) {
         langToggleBtn.textContent = mode === "ar" ? "English / عربي" : "عربي / English";
     }
     localStorage.setItem(STORAGE_KEYS.lang, mode);
-    if (typeof updateCountdown === "function") updateCountdown();
+    updateCountdown();
     if (syncCloud) syncCloudPatch({ lang: mode });
 }
 
@@ -463,7 +522,7 @@ const recordBtn = document.getElementById("record-btn");
 const recordTimerEl = document.getElementById("record-timer");
 
 let savedVoiceNotes = JSON.parse(localStorage.getItem(STORAGE_KEYS.voiceNotes)) || [];
-let currentAudioDownloadName = "voice-greeting-2027.mp3";
+let currentAudioDownloadName = "voice-greeting.mp3";
 let isFastSpeed = false;
 let mediaRecorder;
 let audioChunks = [];
@@ -487,7 +546,7 @@ function saveVoiceNotesLocal() {
             id: v.id,
             dbKey: v.dbKey || null,
             speaker: v.speaker || "H.A.S.I Member",
-            fileName: v.fileName || "voice-greeting-2027.mp3",
+            fileName: v.fileName || "voice-greeting.mp3",
             url: v.url || "",
             createdAt: v.createdAt || Date.now(),
         }))
@@ -641,7 +700,7 @@ async function addVoiceNoteEntry(fileOrBlob, fileName, speaker) {
 audioUpload?.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
-    await addVoiceNoteEntry(file, file.name || "voice-note-2027.mp3", voiceSpeakerInput?.value || "");
+    await addVoiceNoteEntry(file, file.name || "voice-note.mp3", voiceSpeakerInput?.value || "");
     event.target.value = "";
 });
 
@@ -1076,58 +1135,7 @@ function animateConfetti() {
 }
 animateConfetti();
 
-// 6. Countdown to next year (auto-updates each year in EN & AR)
-const milestoneBanner = document.getElementById("milestone-banner");
-const countdownHeading = document.getElementById("countdown-heading");
-let milestoneTriggered = false;
-
-function toArabicDigits(num) {
-    return String(num).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
-}
-
-function setTextIfExists(id, value) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = value;
-}
-
-function updateCountdown() {
-    const now = new Date();
-    const targetYear = now.getFullYear() + 1;
-    const target = new Date(targetYear, 0, 1, 0, 0, 0);
-    const diffMs = target - now;
-    const totalSeconds = Math.max(0, Math.floor(diffMs / 1000));
-    const totalDays = Math.floor(totalSeconds / 86400);
-    const months = Math.floor(totalDays / 30);
-    const remDays = totalDays % 30;
-    const weeks = Math.floor(remDays / 7);
-    const days = remDays % 7;
-
-    const lang = localStorage.getItem(STORAGE_KEYS.lang) || "en";
-    if (countdownHeading) {
-        countdownHeading.textContent =
-            lang === "ar"
-                ? `العد التنازلي لعام ${toArabicDigits(targetYear)}`
-                : `Countdown to ${targetYear}`;
-    }
-
-    setTextIfExists("cd-months", lang === "ar" ? toArabicDigits(months) : months);
-    setTextIfExists("cd-weeks", lang === "ar" ? toArabicDigits(weeks) : weeks);
-    setTextIfExists("cd-days", lang === "ar" ? toArabicDigits(days) : days);
-    const hoursStr = String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, "0");
-    const minsStr = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
-    const secsStr = String(totalSeconds % 60).padStart(2, "0");
-    setTextIfExists("cd-hours", lang === "ar" ? toArabicDigits(hoursStr) : hoursStr);
-    setTextIfExists("cd-minutes", lang === "ar" ? toArabicDigits(minsStr) : minsStr);
-    setTextIfExists("cd-seconds", lang === "ar" ? toArabicDigits(secsStr) : secsStr);
-
-    if (diffMs <= 0 && milestoneBanner) {
-        milestoneBanner.hidden = false;
-        if (!milestoneTriggered) {
-            milestoneTriggered = true;
-            spawnConfettiBurst();
-        }
-    }
-}
+// 6. Countdown tick (auto-updates each year in EN & AR)
 updateCountdown();
 setInterval(updateCountdown, 1000);
 
@@ -1397,7 +1405,7 @@ const clearWishesBtn = document.getElementById("clear-wishes-btn");
 
 function formatWishesText() {
     if (savedWishes.length === 0) return "";
-    const header = "H.A.S.I LEGACY (Hamza, Asma, Swabrah, Isma Legacy) — 2026 & 2027 Wishes\n\n";
+    const header = "H.A.S.I LEGACY (Hamza, Asma, Swabrah, Isma Legacy) — 2026 & New Year Wishes\n\n";
     return header + savedWishes
         .map((w, idx) => `${idx + 1}. ${w.pinned ? "[Pinned] " : ""}${w.name}: ${w.text}`)
         .join("\n\n");
@@ -1421,7 +1429,7 @@ downloadWishesBtn?.addEventListener("click", () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "hasi-legacy-2026-2027-wishes.txt";
+    link.download = "hasi-legacy-2026-wishes.txt";
     link.click();
     URL.revokeObjectURL(url);
 });
@@ -1442,7 +1450,7 @@ exportBackupBtn?.addEventListener("click", () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "hasi-legacy-2027-backup.json";
+    link.download = "hasi-legacy-backup.json";
     link.click();
     URL.revokeObjectURL(url);
 });
