@@ -669,7 +669,7 @@ async function addVoiceNoteEntry(fileOrBlob, fileName, speaker) {
     currentAudioDownloadName = fileName;
 
     setAudioStatus(`Uploading ${cleanSpeaker}'s voice note for all phones...`);
-    const cloudUrl = await uploadFileToCloud(`voice-${id}`, fileOrBlob, "video", fileName);
+    const cloudUrl = await uploadFileToCloud(`voice-${id}`, fileOrBlob, "auto", fileName);
     const finalName = cloudUrl && /\.mp3$/i.test(cloudUrl)
         ? fileName.replace(/\.(webm|ogg)$/i, ".mp3")
         : fileName;
@@ -918,7 +918,7 @@ songUploadInput?.addEventListener("change", async (event) => {
     const title = file.name.replace(/\.[^.]+$/, "") || "Shared Song";
 
     await saveMediaBlob(dbKey, file);
-    const cloudUrl = await uploadFileToCloud(id, file, "video", file.name);
+    const cloudUrl = await uploadFileToCloud(id, file, "auto", file.name);
 
     const entry = {
         id,
@@ -1266,20 +1266,45 @@ async function applyRemoteSharedState(remote) {
     }
 
     if (Array.isArray(remote.gallery)) {
-        let galleryChanged = false;
-        for (const item of remote.gallery) {
-            if (!item || !item.id || !item.src) continue;
-            const existingIndex = savedGallery.findIndex((g) => g.id === item.id);
-            if (existingIndex === -1) {
-                savedGallery.push({ id: item.id, src: item.src, alt: item.alt || "2026 Memory" });
-                galleryChanged = true;
-                appendGalleryImage(item.src, item.alt || "2026 Memory", item.id);
-            } else if (!savedGallery[existingIndex].src) {
-                savedGallery[existingIndex].src = item.src;
-                galleryChanged = true;
+        const remoteMap = new Map(
+            remote.gallery
+                .filter((item) => item && item.id && item.src)
+                .map((item) => [item.id, { id: item.id, src: item.src, alt: item.alt || "2026 Memory" }])
+        );
+        const localById = new Map(savedGallery.map((g) => [g.id, g]));
+        const nextGallery = [];
+
+        for (const [id, remoteItem] of remoteMap.entries()) {
+            const existing = localById.get(id);
+            const merged = existing
+                ? { ...existing, src: remoteItem.src, alt: remoteItem.alt }
+                : remoteItem;
+            nextGallery.push(merged);
+
+            const existingCard = galleryGrid?.querySelector(`.gallery-item[data-gallery-id="${id}"]`);
+            if (!existingCard) {
+                appendGalleryImage(merged.src, merged.alt, id);
+            } else {
+                const imgEl = existingCard.querySelector("img");
+                const capEl = existingCard.querySelector(".gallery-item-caption");
+                if (imgEl && imgEl.src !== merged.src) imgEl.src = merged.src;
+                if (imgEl) imgEl.alt = merged.alt;
+                if (capEl && capEl.textContent !== merged.alt) capEl.textContent = merged.alt;
             }
         }
-        if (galleryChanged) safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
+
+        for (const localItem of savedGallery) {
+            if (!remoteMap.has(localItem.id) && !localItem.src) {
+                nextGallery.push(localItem);
+            } else if (!remoteMap.has(localItem.id) && localItem.src) {
+                const card = galleryGrid?.querySelector(`.gallery-item[data-gallery-id="${localItem.id}"]`);
+                if (card) card.remove();
+                if (localItem.dbKey) await deleteMediaBlob(localItem.dbKey);
+            }
+        }
+
+        savedGallery = nextGallery;
+        safeSetLocalStorage(STORAGE_KEYS.gallery, savedGallery);
     }
 
     if (remote.couplePhotos && typeof remote.couplePhotos === "object") {
@@ -1287,15 +1312,27 @@ async function applyRemoteSharedState(remote) {
         for (const imgId of ["img-couple-1", "img-couple-2"]) {
             const remoteList = Array.isArray(remote.couplePhotos[imgId]) ? remote.couplePhotos[imgId] : [];
             const localList = Array.isArray(savedCouplePhotos[imgId]) ? savedCouplePhotos[imgId] : [];
+            const mergedList = [];
+
             for (const entry of remoteList) {
                 if (!entry || !entry.id || !entry.src) continue;
-                if (!localList.some((x) => x.id === entry.id)) {
-                    localList.push(entry);
+                const localEntry = localList.find((x) => x.id === entry.id);
+                const mergedEntry = localEntry ? { ...localEntry, src: entry.src, alt: entry.alt || localEntry.alt } : entry;
+                mergedList.push(mergedEntry);
+
+                const frame = document.getElementById(imgId)?.parentElement;
+                const existingImg = frame?.querySelector(`img[data-couple-upload-id="${entry.id}"]`);
+                if (!existingImg) {
+                    appendCoupleExtraPhoto(imgId, mergedEntry);
                     coupleChanged = true;
-                    appendCoupleExtraPhoto(imgId, entry);
+                } else if (existingImg.alt !== mergedEntry.alt) {
+                    existingImg.alt = mergedEntry.alt;
+                    coupleChanged = true;
                 }
             }
-            savedCouplePhotos[imgId] = localList;
+
+            if (mergedList.length !== localList.length) coupleChanged = true;
+            savedCouplePhotos[imgId] = mergedList;
             syncCoupleDeleteButtonState(imgId);
         }
         if (coupleChanged) safeSetLocalStorage(STORAGE_KEYS.photos, savedCouplePhotos);
